@@ -414,6 +414,8 @@ canvas:active{cursor:grabbing}
             <label><span>가이드선</span><input type="checkbox" class="sw-in" id="tGuide" checked></label>
             <label><span>그리드</span><input type="checkbox" class="sw-in" id="tGrid" checked></label>
             <label><span>눈금자</span><input type="checkbox" class="sw-in" id="tRuler" checked></label>
+            <label title="FoV 볼륨과 Near·Focus·Far 평면 표시"><span>FoV 영역</span><input type="checkbox" class="sw-in" id="tFov" checked></label>
+            <label title="Near·Focus·Far 평면을 한 가지 색으로 표시"><span>FoV 단색</span><input type="checkbox" class="sw-in" id="tFovMono"></label>
             <label title="모든 모델 비교 시 모델마다 다른 색으로 표시"><span>모델별 색상</span><input type="checkbox" class="sw-in" id="tModelCol"></label>
           </div>
         </div>
@@ -500,7 +502,7 @@ function interp(m, d){
 }
 
 let cur = MODELS.find(x=>x.id==='250S') || MODELS[0], probeD = cur.pts[1].d;
-const show = {labels:true, guide:true, grid:true, ruler:true, fit:false, compare:false, mode:'top', cmpStyle:'row', sameCol:true, noFocus:false};
+const show = {labels:true, guide:true, grid:true, ruler:true, fit:false, compare:false, mode:'top', cmpStyle:'row', sameCol:true, noFocus:false, fov:true, fovMono:false};
 const MODEL_COL = {'150S':'#12b886','250S':'#f59f00','250C':'#f03e3e','350S':'#4c6ef5','610S':'#ae3ec9'};
 const mcol = id => show.sameCol ? css('--far') : MODEL_COL[id];   // "FoV 색상 통일" → one colour for every model
 let compareMeshes = [];
@@ -691,9 +693,9 @@ function build(){
   const volCol = show.compare ? mcol(cur.id) : col.Far;
   const NF = show.compare && show.noFocus;   // compare mode with nothing selected
   const curVol = new THREE.Mesh(vg, new THREE.MeshBasicMaterial({color:volCol, transparent:true, opacity: NF ? (isRow()?.07:.025) : show.compare?.18:.08, side:THREE.DoubleSide, depthWrite:false}));
-  curVol.userData.id = cur.id; if (!NF) root.add(curVol);
+  curVol.userData.id = cur.id; if (!NF && show.fov) root.add(curVol);
   const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(edges,3));
-  if (!NF) root.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({color:volCol, transparent:true, opacity:show.compare?.4:.22})));
+  if (!NF && show.fov) root.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({color:volCol, transparent:true, opacity:show.compare?.4:.22})));
 
   // guide lines from lens origin to near plane
   const gp=[]; corners(P[0]).forEach(c=>gp.push(0,0,0,...c));
@@ -703,7 +705,7 @@ function build(){
 
   // measured planes
   if (!NF) P.forEach(p=>{
-    root.add(rect(p.w,p.h,p.d,col[p.k],.16));
+    if (show.fov) root.add(rect(p.w,p.h,p.d, show.fovMono ? css('--far') : col[p.k], .16));
   });
 
   // compare: overlay (all FoVs share one origin) or row (each camera + FoV side by side)
@@ -723,9 +725,9 @@ function build(){
       const grp = new THREE.Group(); if (lay) grp.position.x = sgn*lay.off[idx]; root.add(grp);
       const g1 = new THREE.BufferGeometry(); g1.setAttribute('position', new THREE.Float32BufferAttribute(pp,3));
       const mesh = new THREE.Mesh(g1, new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:lay?.07:.025, side:THREE.DoubleSide, depthWrite:false}));
-      mesh.userData.id = o.id; grp.add(mesh); compareMeshes.push(mesh);
+      mesh.userData.id = o.id; if (show.fov){ grp.add(mesh); compareMeshes.push(mesh); }
       const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(ee,3));
-      grp.add(new THREE.LineSegments(g2, new THREE.LineBasicMaterial({color:c, transparent:true, opacity:lay?.4:.28})));
+      if (show.fov) grp.add(new THREE.LineSegments(g2, new THREE.LineBasicMaterial({color:c, transparent:true, opacity:lay?.4:.28})));
       // guide lines for every model, toggled together with the selected one
       const gq=[]; corners(Q[0]).forEach(cc=>gq.push(0,0,0,...cc));
       const gl = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gq,3)),
@@ -742,7 +744,7 @@ function build(){
   }
 
   // probe plane + target object
-  probeGroup = rect(1,1,0,css('--probe'),.22); probeGroup.visible = !NF; root.add(probeGroup);
+  probeGroup = rect(1,1,0,css('--probe'),.22); probeGroup.visible = !NF && show.fov; root.add(probeGroup);
   objGroup = makeObject(objType); objGroup.visible = !NF; world.add(objGroup);
 
   // floor grid at this model's Far distance (same absolute size and 100 mm cells for every model)
@@ -1248,6 +1250,8 @@ $('dims').addEventListener('input', ()=>{
 $('probe').addEventListener('input', e=>{ probeD=+e.target.value; updateProbe(); });
 $('tLabels').addEventListener('change', e=>show.labels=e.target.checked);
 $('tGuide').addEventListener('change', e=>{ show.guide=e.target.checked; guideObjs.forEach(g=>g.visible=show.guide); });
+$('tFov').addEventListener('change', e=>{ show.fov=e.target.checked; build(); });
+$('tFovMono').addEventListener('change', e=>{ show.fovMono=e.target.checked; build(); });
 $('tModelCol').addEventListener('change', e=>{ show.sameCol=!e.target.checked; build(); renderChart(); });
 $('tGrid').addEventListener('change', e=>{ show.grid=e.target.checked; gridObj.visible=show.grid; });
 $('tRuler').addEventListener('change', e=>{ show.ruler=e.target.checked; rulerObj.visible=show.ruler; });
