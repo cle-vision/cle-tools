@@ -50,6 +50,10 @@
       function keyOf(name, birth) { return sha256(String(name || "").trim() + "|" + String(birth || "").trim()); }
       function clean(o) { var r = Object.assign({}, o); delete r._id; delete r._order; delete r.order; delete r.updatedAt; return r; }
 
+      // 관리자 전용 항목 (직무·입사일·온보딩·온보딩 통과일·퇴사일) — 명함·서명 생성기용 조회 사본(employeeLookup)에는 넣지 않는다
+      var ADMIN_ONLY_KEYS = ["job", "jobKo", "jobEn", "joinDate", "probationDate", "leaveDate", "onboarding", "onboardingStartedAt", "onboardingDoneAt"];
+      function publicCopy(o) { var r = Object.assign({}, o); ADMIN_ONLY_KEYS.forEach(function (k) { delete r[k]; }); return r; }
+
       // 부서는 소속(div) / 그룹(group) / 팀(team) 세 칸으로 따로 저장한다.
       // 명함·서명 생성기가 그대로 쓸 수 있도록 deptKo/deptEn 에는 "소속 | 그룹 | 팀"으로 이어 붙인 값도 함께 저장.
       // 예전 데이터처럼 deptKo 한 칸만 있으면 " | " 기준으로 나눠서 세 칸을 채운다.
@@ -83,13 +87,17 @@
             seen.add(keys[i]);
             var rec = normDept(clean(emp)), cur = existing[keys[i]];
             if (cur) {
-              ops.push([db.doc("employees/" + cur._id), Object.assign({}, rec, { order: cur._order, updatedAt: Date.now() })]);
+              // 파일에 입사일·온보딩 정보가 없으면 지금 Firebase에 있는 값을 그대로 유지
+              var keep = {};
+              ADMIN_ONLY_KEYS.forEach(function (k) { if (rec[k] === undefined && cur[k] !== undefined && cur[k] !== null) keep[k] = cur[k]; });
+              ops.push([db.doc("employees/" + cur._id), Object.assign({}, rec, keep, { order: cur._order, updatedAt: Date.now() })]);
               updated++;
             } else {
+              // 파일로 불러온 사람은 기존 인원으로 보고 온보딩 뱃지를 붙이지 않는다 (파일에 onboarding:true 가 있으면 그대로)
               ops.push([db.collection("employees").doc(), Object.assign({}, rec, { order: (startOrder || 0) + i, updatedAt: Date.now() })]);
               added++;
             }
-            ops.push([db.doc("employeeLookup/" + keys[i]), rec]);
+            ops.push([db.doc("employeeLookup/" + keys[i]), publicCopy(rec)]);
           });
           var chain = Promise.resolve();
           for (var j = 0; j < ops.length; j += 400) {
@@ -129,7 +137,11 @@
         importList: function (list, existing) {
           return Promise.all((existing || []).map(function (e) { return keyOf(e.name, e.birth); })).then(function (keys) {
             var map = {};
-            (existing || []).forEach(function (e, i) { map[keys[i]] = { _id: e._id, _order: e._order }; });
+            (existing || []).forEach(function (e, i) {
+              var m = { _id: e._id, _order: e._order };
+              ADMIN_ONLY_KEYS.forEach(function (k) { if (e[k] !== undefined) m[k] = e[k]; });
+              map[keys[i]] = m;
+            });
             var maxOrder = (existing || []).reduce(function (m, e) { return Math.max(m, e._order || 0); }, 0);
             return importList(list, map, maxOrder + 1);
           });
@@ -140,18 +152,32 @@
           }, onError);
         },
         // existing: 수정할 때 원래 항목 (신규 등록이면 null)
-        save: function (record, existing) {
+        // mail: 온보딩 중 → 완료로 바뀔 때 보낼 알림 메일. mail 컬렉션에 함께 저장하면
+        //       Firebase 확장 프로그램 "Trigger Email from Firestore"가 보고 실제 메일을 보냄
+        save: function (record, existing, mail) {
           record = normDept(record);
           var ref = existing ? db.doc("employees/" + existing._id) : db.collection("employees").doc();
           var order = existing ? existing._order : Date.now();
+          // 온보딩 상태: 신규 등록은 기본 "온보딩 중", 수정은 폼에서 고른 값
+          var wasOn = !!(existing && existing.onboarding);
+          var on = record.onboarding !== undefined ? !!record.onboarding : (existing ? wasOn : true);
+          var meta = {
+            onboarding: on,
+            onboardingStartedAt: on ? (wasOn ? (existing.onboardingStartedAt || Date.now()) : Date.now()) : ((existing && existing.onboardingStartedAt) || null),
+            onboardingDoneAt: on ? null : (wasOn ? Date.now() : ((existing && existing.onboardingDoneAt) || null))
+          };
           return Promise.all([keyOf(record.name, record.birth), existing ? keyOf(existing.name, existing.birth) : null]).then(function (k) {
             var b = db.batch();
-            b.set(ref, Object.assign({}, record, { order: order, updatedAt: Date.now() }));
+            b.set(ref, Object.assign({}, record, meta, { order: order, updatedAt: Date.now() }));
             if (k[1] && k[1] !== k[0]) b.delete(db.doc("employeeLookup/" + k[1])); // 성명/생일이 바뀌면 옛 조회키 삭제
-            b.set(db.doc("employeeLookup/" + k[0]), record);
+            b.set(db.doc("employeeLookup/" + k[0]), publicCopy(record));
+            if (wasOn && !on && mail && mail.to && mail.to.length) b.set(db.collection("mail").doc(), mail);
             return b.commit();
           });
         },
+        // 알림 설정 (온보딩 완료 메일 받을 사람)
+        getSettings: function () { return db.doc("peopleMeta/settings").get().then(function (s) { return s.exists ? s.data() : {}; }); },
+        saveSettings: function (data) { return db.doc("peopleMeta/settings").set(data, { merge: true }); },
         remove: function (emp) {
           return keyOf(emp.name, emp.birth).then(function (k) {
             var b = db.batch();
@@ -198,8 +224,66 @@
       name: "", birth: "", nameKo: "", nameEn: "",
       divKo: "", divEn: "", groupKo: "", groupEn: "", teamKo: "", teamEn: "",
       titleKo: "", titleEn: "",
-      mobile: "", email: "", location: "hq",
+      mobile: "", email: "", location: "hq", jobKo: "", jobEn: "", joinDate: "", probationDate: "", leaveDate: "", onboarding: true,
       hasJapanese: false, nameJaGroups: [], deptJa: "", titleJa: ""
+    };
+
+    // [온보딩] 뱃지 — 눈에 잘 띄도록 주황 바탕
+    const OnboardingBadge = () => (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-orange-500 text-white text-[10px] font-extrabold tracking-tight ring-2 ring-orange-200 shadow-sm shadow-orange-200 whitespace-nowrap">
+        온보딩
+      </span>
+    );
+
+    // 입사일(YYYY-MM-DD) → "입사 12일차" / "입사 D-3"
+    const joinDayText = (d) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return "";
+      const t = new Date();
+      const today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+      const [y, m, dd] = d.split("-").map(Number);
+      const diff = Math.round((today - Date.UTC(y, m - 1, dd)) / 86400000);
+      return diff >= 0 ? `입사 ${diff + 1}일차` : `입사 D-${-diff}`;
+    };
+
+    // "YYYY-MM-DD" + n개월 (말일 보정: 12-31 + 2개월 → 02-28/29)
+    const addMonths = (d, n) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return "";
+      const [y, m, dd] = d.split("-").map(Number);
+      const total = (m - 1) + n, ny = y + Math.floor(total / 12), nm = ((total % 12) + 12) % 12;
+      const last = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
+      return `${ny}-${String(nm + 1).padStart(2, "0")}-${String(Math.min(dd, last)).padStart(2, "0")}`;
+    };
+    const ONBOARDING_MONTHS = 2; // 입사일로부터 온보딩 통과일까지 기본 기간
+
+    const parseEmails = (text) => Array.from(new Set(String(text || "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean)));
+    const isEmail = (x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
+    const escHtml = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    // 온보딩 완료 알림 메일 (Trigger Email 확장 프로그램 형식: { to, message: { subject, text, html } })
+    const buildOnboardingMail = (emp, to, memo) => {
+      const dept = [emp.divKo, emp.groupKo, emp.teamKo].filter(Boolean).join(" › ") || "-";
+      const title = String(emp.titleKo || "").replace(/\n/g, " / ") || "-";
+      const doneAt = new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
+      const rows = [
+        ["성명", emp.name], ["부서", dept], ["직급", title],
+        ["근무지", emp.location === "lab" ? "로보틱스센터" : "본사"],
+        ["입사일", emp.joinDate || "-"],
+        ["온보딩 통과일", emp.probationDate || "-"],
+        ["완료 처리", doneAt]
+      ];
+      if (memo) rows.push(["메모", memo]);
+      const text = `${emp.name}님의 온보딩이 완료되었습니다.\n\n` + rows.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n\n— CLE Robotics 임직원 정보 관리자";
+      const html =
+        `<div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:14px;color:#1e293b">` +
+        `<p style="margin:0 0 12px"><b>${escHtml(emp.name)}</b>님의 온보딩이 완료되었습니다.</p>` +
+        `<table style="border-collapse:collapse">` +
+        rows.map(([k, v]) => `<tr><td style="padding:4px 14px 4px 0;color:#64748b;white-space:nowrap">${escHtml(k)}</td><td style="padding:4px 0">${escHtml(v)}</td></tr>`).join("") +
+        `</table><p style="margin:16px 0 0;font-size:12px;color:#94a3b8">CLE Robotics 임직원 정보 관리자에서 자동 발송된 메일입니다.</p></div>`;
+      return {
+        to,
+        message: { subject: `[온보딩 완료] ${emp.name} (${dept})`, text, html },
+        meta: { type: "onboarding-done", employeeId: emp._id, createdAt: Date.now() }
+      };
     };
 
     const authErrorText = (err) => {
@@ -209,6 +293,24 @@
       if (c.includes("network-request-failed")) return "인터넷 연결을 확인해 주세요.";
       if (c.includes("operation-not-allowed")) return "Firebase에서 '이메일/비밀번호' 로그인이 꺼져 있습니다.";
       return "로그인하지 못했습니다. (" + (c || "알 수 없는 오류") + ")";
+    };
+
+    // 필터 박스의 한 칸 (왼쪽 라벨 + 오른쪽 칩 목록). first 가 아니면 데스크탑에서 왼쪽 세로선으로 구분
+    const FilterGroup = ({ label, first, children }) => (
+      <div className={`flex items-center gap-2.5 ${first ? "" : "lg:border-l lg:border-white lg:pl-4"}`}>
+        <span className="text-[11px] font-extrabold text-slate-700 shrink-0 w-11 lg:w-auto">{label}</span>
+        <div className="flex items-center gap-1.5 flex-wrap">{children}</div>
+      </div>
+    );
+    // 필터 칩: 선택 전에는 흰 바탕 + 테두리, 선택하면 진한 바탕 (온보딩은 주황)
+    const FilterChip = ({ active, onClick, tone, children }) => {
+      const on = tone === "orange" ? "bg-orange-500 border-orange-500 text-white" : "bg-slate-800 border-slate-800 text-white";
+      const off = tone === "orange" ? "bg-white border-white text-orange-600 hover:border-orange-300" : "bg-white border-white text-slate-600 hover:border-slate-400 hover:text-slate-800";
+      return (
+        <button onClick={onClick} aria-pressed={active} className={`inline-flex items-center px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${active ? on : off}`}>
+          {children}
+        </button>
+      );
     };
 
     function App() {
@@ -227,9 +329,28 @@
       const [seedFailed, setSeedFailed] = useState(false); // GitHub employees.json 자동 불러오기 실패
       const [importing, setImporting] = useState(false);
       const importInputRef = React.useRef(null);
+      const [dataMenuOpen, setDataMenuOpen] = useState(false);
+      const dataMenuRef = React.useRef(null);
+      // 데이터 메뉴: 바깥을 누르거나 Esc 를 누르면 닫기
+      useEffect(() => {
+        if (!dataMenuOpen) return;
+        const onDown = (e) => { if (dataMenuRef.current && !dataMenuRef.current.contains(e.target)) setDataMenuOpen(false); };
+        const onKey = (e) => { if (e.key === "Escape") setDataMenuOpen(false); };
+        document.addEventListener("mousedown", onDown);
+        document.addEventListener("keydown", onKey);
+        return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
+      }, [dataMenuOpen]);
       const [search, setSearch] = useState("");
       const [locationFilter, setLocationFilter] = useState("all"); // all | hq | lab
       const [deptFilter, setDeptFilter] = useState("all"); // all | 소프트웨어 연구개발 | 성장전략 | 하드웨어 연구개발 | 시스템 연구개발
+      const [onboardingFilter, setOnboardingFilter] = useState("all"); // all | on(온보딩 중만)
+
+      // 알림 설정 (온보딩 완료 메일 받을 사람)
+      const [notifyEmails, setNotifyEmails] = useState([]);
+      const [showSettings, setShowSettings] = useState(false);
+      const [settingsText, setSettingsText] = useState("");
+      const [settingsError, setSettingsError] = useState("");
+      const [settingsSaving, setSettingsSaving] = useState(false);
 
       // 등록/수정 폼 모달
       const [showForm, setShowForm] = useState(false);
@@ -237,6 +358,8 @@
       const [form, setForm] = useState(emptyForm);
       const [formError, setFormError] = useState("");
       const [saving, setSaving] = useState(false);
+      const [formTab, setFormTab] = useState("info"); // info: 임직원 정보 | hr: 재직 정보
+      const [sendDoneMail, setSendDoneMail] = useState(true); // 온보딩 완료로 바꿀 때 알림 메일
 
       // 삭제 확인
       const [deleteTarget, setDeleteTarget] = useState(null); // index
@@ -279,8 +402,27 @@
               }
             );
           });
+        DB.getSettings()
+          .then((s) => { if (!cancelled) setNotifyEmails(Array.isArray(s.onboardingNotify) ? s.onboardingNotify : []); })
+          .catch(() => {}); // 규칙이 아직 없으면 조용히 넘어감 (알림 설정 저장 시 안내)
         return () => { cancelled = true; if (unsub) unsub(); };
       }, [isAuthed]);
+
+      const onboardingCount = useMemo(() => employees.filter((e) => e.onboarding).length, [employees]);
+
+      const openSettings = () => { setSettingsText(notifyEmails.join("\n")); setSettingsError(""); setShowSettings(true); };
+      const saveSettings = () => {
+        const list = parseEmails(settingsText);
+        const bad = list.filter((x) => !isEmail(x));
+        if (bad.length) { setSettingsError("이메일 형식이 아닌 항목이 있습니다: " + bad.join(", ")); return; }
+        setSettingsSaving(true);
+        DB.saveSettings({ onboardingNotify: list, updatedAt: Date.now() })
+          .then(() => { setNotifyEmails(list); setShowSettings(false); showToast(`알림 받을 사람을 저장했습니다 (${list.length}명).`); })
+          .catch((err) => setSettingsError(err && err.code === "permission-denied"
+            ? "저장 권한이 없습니다. Firestore 규칙에 peopleMeta 쓰기 권한이 있는지 확인해 주세요."
+            : "저장하지 못했습니다. 다시 시도해 주세요."))
+          .finally(() => setSettingsSaving(false));
+      };
 
       const handlePasswordSubmit = (e) => {
         e.preventDefault();
@@ -312,16 +454,19 @@
         if (deptFilter !== "all") {
           list = list.filter((emp) => (emp.divKo || "") === deptFilter);
         }
+        if (onboardingFilter === "on") {
+          list = list.filter((emp) => !!emp.onboarding);
+        }
         if (search.trim()) {
           const q = search.trim().toLowerCase();
           list = list.filter((emp) =>
-            [emp.name, emp.nameKo, emp.nameEn, emp.divKo, emp.divEn, emp.groupKo, emp.groupEn, emp.teamKo, emp.teamEn, emp.titleKo, emp.titleEn, emp.email]
+            [emp.name, emp.nameKo, emp.nameEn, emp.divKo, emp.divEn, emp.groupKo, emp.groupEn, emp.teamKo, emp.teamEn, emp.titleKo, emp.titleEn, emp.jobKo, emp.jobEn, emp.job, emp.email]
               .filter(Boolean)
               .some((v) => v.toLowerCase().includes(q))
           );
         }
         return list;
-      }, [employees, search, locationFilter, deptFilter]);
+      }, [employees, search, locationFilter, deptFilter, onboardingFilter]);
 
       // 이미 등록된 임직원들의 부서(파트)/직급 조합을 프리셋으로 추출 (중복 제거, 가나다순).
       // 기존 명단에서 소속/그룹/팀 조합과, 단계별 국문→영문 대응표를 뽑는다 (입력 도우미용)
@@ -347,6 +492,19 @@
         if (en && (!f[lv + "En"] || levelMaps[lv].get(f[lv + "Ko"].trim()) === f[lv + "En"])) next[lv + "En"] = en;
         return next;
       });
+      // 기존 명단에 있는 직무 목록 (입력 자동완성용)
+      const jobMap = useMemo(() => {
+        const m = new Map();
+        employees.forEach((e) => { const ko = (e.jobKo || e.job || "").trim(); if (ko && (!m.has(ko) || (!m.get(ko) && e.jobEn))) m.set(ko, (e.jobEn || "").trim()); });
+        return m;
+      }, [employees]);
+      // 국문 직무를 입력하면, 기존 명단에 같은 직무가 있을 때 영문을 자동으로 채운다
+      const setJobKo = (value) => setForm((f) => {
+        const next = { ...f, jobKo: value };
+        const en = jobMap.get(value.trim());
+        if (en && (!f.jobEn || jobMap.get(f.jobKo.trim()) === f.jobEn)) next.jobEn = en;
+        return next;
+      });
       const titlePresets = useMemo(() => {
         const seen = new Map();
         employees.forEach((emp) => {
@@ -361,6 +519,7 @@
         setForm(emptyForm);
         setEditingIndex(null);
         setFormError("");
+        setFormTab("info");
         setShowForm(true);
       };
 
@@ -375,10 +534,16 @@
           groupKo: emp.groupKo || "", groupEn: emp.groupEn || "",
           teamKo: emp.teamKo || "", teamEn: emp.teamEn || "",
           titleKo: emp.titleKo || "",
+          jobKo: emp.jobKo || emp.job || "", // 예전에 국문 한 칸(job)으로 저장한 값도 읽음
+          jobEn: emp.jobEn || "",
           titleEn: emp.titleEn || "",
           mobile: emp.mobile || "",
           email: emp.email || "",
           location: emp.location || "hq",
+          joinDate: emp.joinDate || "",
+          probationDate: emp.probationDate || "",
+          leaveDate: emp.leaveDate || "",
+          onboarding: !!emp.onboarding,
           hasJapanese: !!(emp.nameJaGroups && emp.nameJaGroups.length > 0),
           nameJaGroups: emp.nameJaGroups && emp.nameJaGroups.length > 0
             ? emp.nameJaGroups.map((g) => ({ kanji: g.kanji || "", kana: g.kana || "" }))
@@ -388,8 +553,18 @@
         });
         setEditingIndex(realIndex);
         setFormError("");
+        setFormTab("info");
+        setSendDoneMail(true);
         setShowForm(true);
       };
+
+      // 입사일을 넣으면 온보딩 통과일을 입사일 + 2개월로 자동 기입.
+      // 통과일이 비어 있거나 이전 입사일로 자동 계산된 값 그대로일 때만 바꾸고, 직접 고친 날짜는 건드리지 않는다.
+      const setJoinDate = (value) => setForm((f) => {
+        const prevAuto = addMonths(f.joinDate, ONBOARDING_MONTHS);
+        const untouched = !f.probationDate || f.probationDate === prevAuto;
+        return { ...f, joinDate: value, probationDate: untouched ? addMonths(value, ONBOARDING_MONTHS) : f.probationDate };
+      });
 
       const closeForm = () => {
         if (saving) return;
@@ -400,18 +575,20 @@
       const handleFormSubmit = (e) => {
         e.preventDefault();
         setFormError("");
+        const failOn = (tab, msg) => { setFormTab(tab); setFormError(msg); };
         const required = ["name", "birth", "nameKo", "nameEn", "titleKo", "titleEn", "mobile", "email"];
         const missing = required.filter((k) => !String(form[k]).trim());
         if (missing.length > 0) {
-          setFormError("모든 필수 항목을 입력해 주세요 (부서·일본어 정보는 비워둘 수 있습니다).");
+          failOn("info", "모든 필수 항목을 입력해 주세요 (부서·일본어 정보는 비워둘 수 있습니다).");
           return;
         }
         // 소속/그룹/팀은 비워둘 수 있지만(대표이사 등), 채운 단계는 국문·영문이 짝으로 있어야 함
         const lvName = { div: "소속", group: "그룹", team: "팀" };
         const half = ["div", "group", "team"].find((lv) => !!String(form[lv + "Ko"]).trim() !== !!String(form[lv + "En"]).trim());
-        if (half) { setFormError(`${lvName[half]}의 국문과 영문을 함께 입력해 주세요.`); return; }
+        if (half) { failOn("info", `${lvName[half]}의 국문과 영문을 함께 입력해 주세요.`); return; }
+        if (!!form.jobKo.trim() !== !!form.jobEn.trim()) { failOn("info", "직무의 국문과 영문을 함께 입력해 주세요."); return; }
         if (!/^\d{4}$/.test(form.birth.trim())) {
-          setFormError("생년월일은 MMDD 형식의 숫자 4자리로 입력해 주세요 (예: 0520).");
+          failOn("info", "생년월일은 MMDD 형식의 숫자 4자리로 입력해 주세요 (예: 0520).");
           return;
         }
         // 성명+생년월일 조합은 명함/서명 생성기의 본인 인증 키로 사용되므로 중복이 없어야 함
@@ -421,7 +598,7 @@
           String(emp.birth || "").trim() === form.birth.trim()
         );
         if (dup) {
-          setFormError("동일한 성명 + 생년월일 조합의 임직원이 이미 등록되어 있습니다. (본인 인증 키가 중복되면 안 됩니다)");
+          failOn("info", "동일한 성명 + 생년월일 조합의 임직원이 이미 등록되어 있습니다. (본인 인증 키가 중복되면 안 됩니다)");
           return;
         }
 
@@ -438,8 +615,19 @@
           titleEn: form.titleEn.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).join("\n"),
           mobile: form.mobile.trim(),
           email: form.email.trim(),
-          location: form.location
+          location: form.location,
+          ...(form.jobKo.trim() ? { jobKo: form.jobKo.trim(), jobEn: form.jobEn.trim() } : {}),
+          onboarding: !!form.onboarding
         };
+        // 재직 정보 (모두 선택 항목, YYYY-MM-DD)
+        const dateLabel = { joinDate: "입사일", probationDate: "온보딩 통과일", leaveDate: "퇴사일" };
+        for (const k of ["joinDate", "probationDate", "leaveDate"]) {
+          if (!form[k]) continue;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(form[k])) { failOn("hr", `${dateLabel[k]} 형식이 올바르지 않습니다.`); return; }
+          record[k] = form[k];
+        }
+        if (record.joinDate && record.probationDate && record.probationDate < record.joinDate) { failOn("hr", "온보딩 통과일이 입사일보다 빠릅니다."); return; }
+        if (record.joinDate && record.leaveDate && record.leaveDate < record.joinDate) { failOn("hr", "퇴사일이 입사일보다 빠릅니다."); return; }
         if (form.hasJapanese) {
           const cleanGroups = form.nameJaGroups
             .map((g) => ({ kanji: g.kanji.trim(), kana: g.kana.trim() }))
@@ -450,13 +638,22 @@
         }
 
         const existing = editingIndex === null ? null : employees[editingIndex];
+        // 온보딩 중 → 완료로 바꾸면 알림 메일 (알림 설정에 받는 사람이 있을 때만)
+        const doneNow = !!(existing && existing.onboarding && !record.onboarding);
+        const mail = doneNow && sendDoneMail && notifyEmails.length
+          ? buildOnboardingMail(Object.assign({}, record, { _id: existing._id }), notifyEmails)
+          : null;
         setSaving(true);
-        DB.save(record, existing)
+        DB.save(record, existing, mail)
           .then(() => {
             setShowForm(false);
-            showToast(existing ? `${record.name}님의 정보를 수정했습니다. 명함·서명 생성기에도 바로 반영됩니다.` : `${record.name}님을 등록했습니다. 명함·서명 생성기에서 바로 사용할 수 있습니다.`);
+            showToast(existing
+              ? `${record.name}님의 정보를 수정했습니다.` + (doneNow ? " 온보딩 완료로 바꿨습니다." : "") + (mail ? ` 알림 메일을 ${notifyEmails.length}명에게 보냅니다.` : "")
+              : `${record.name}님을 등록했습니다. 명함·서명 생성기에서 바로 사용할 수 있습니다.`);
           })
-          .catch(() => setFormError("저장하지 못했습니다. 인터넷 연결이나 로그인 상태를 확인해 주세요."))
+          .catch((err) => setFormError(err && err.code === "permission-denied" && mail
+            ? "저장하지 못했습니다. Firestore 규칙에 mail 컬렉션 쓰기 권한이 있는지 확인해 주세요."
+            : "저장하지 못했습니다. 인터넷 연결이나 로그인 상태를 확인해 주세요."))
           .finally(() => setSaving(false));
       };
 
@@ -584,27 +781,44 @@
               <p className="text-[10px] text-slate-400 font-medium">명함 · 이메일 서명 생성기가 함께 사용하는 임직원 명단 관리 (Firebase 실시간 저장)</p>
             </div>
             <div className="flex items-center gap-2">
+              <input ref={importInputRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImportFile} />
+              {/* 데이터 메뉴: JSON 불러오기 / 백업 내려받기 */}
+              <div ref={dataMenuRef} className="relative flex-1 sm:flex-none">
+                <button
+                  onClick={() => setDataMenuOpen((v) => !v)}
+                  disabled={loadState !== "loaded"}
+                  aria-haspopup="menu"
+                  aria-expanded={dataMenuOpen}
+                  className="w-full whitespace-nowrap px-4 py-2 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 rounded-xl text-xs font-bold transition-all disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                >
+                  {importing ? "불러오는 중..." : "데이터"}
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${dataMenuOpen ? "rotate-180" : ""}`} aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                </button>
+                {dataMenuOpen && (
+                  <div role="menu" className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 z-20 w-44 bg-white border border-slate-200 rounded-xl shadow-lg p-1">
+                    <button role="menuitem" disabled={importing} onClick={() => { setDataMenuOpen(false); importInputRef.current && importInputRef.current.click(); }} className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent">
+                      JSON 불러오기
+                    </button>
+                    <button role="menuitem" disabled={employees.length === 0} onClick={() => { setDataMenuOpen(false); handleDownloadJson(); }} className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent">
+                      백업 내려받기
+                    </button>
+                  </div>
+                )}
+              </div>
+              <button
+                onClick={openSettings}
+                disabled={loadState !== "loaded"}
+                title="온보딩 완료 시 알림 메일을 받을 사람 설정"
+                className="flex-1 sm:flex-none whitespace-nowrap px-4 py-2 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 rounded-xl text-xs font-bold transition-all disabled:opacity-50"
+              >
+                알림 설정{notifyEmails.length ? ` (${notifyEmails.length})` : ""}
+              </button>
               <button
                 onClick={openNewForm}
                 disabled={loadState !== "loaded"}
                 className="flex-1 sm:flex-none whitespace-nowrap px-4 py-2 bg-[#FF4747] hover:bg-[#FF4747]/90 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-100 disabled:opacity-50"
               >
                 + 신규 등록
-              </button>
-              <input ref={importInputRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImportFile} />
-              <button
-                onClick={() => importInputRef.current && importInputRef.current.click()}
-                disabled={loadState !== "loaded" || importing}
-                className="flex-1 sm:flex-none whitespace-nowrap px-4 py-2 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 rounded-xl text-xs font-bold transition-all disabled:opacity-50"
-              >
-                {importing ? "불러오는 중..." : "JSON 불러오기"}
-              </button>
-              <button
-                onClick={handleDownloadJson}
-                disabled={employees.length === 0}
-                className="flex-1 sm:flex-none whitespace-nowrap px-4 py-2 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 rounded-xl text-xs font-bold transition-all disabled:opacity-50"
-              >
-                백업 내려받기
               </button>
               <button
                 onClick={handleSignOut}
@@ -648,95 +862,113 @@
           )}
 
           <main className="w-full px-4 sm:px-6 pt-6">
-            <div className="flex flex-col gap-3 mb-3">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <span className="text-xs font-bold text-slate-500">
-                  {loadState === "loading" ? "불러오는 중..." : `총 ${filteredEmployees.length}명 (전체 ${employees.length}명)`}
-                </span>
+            {/* 필터 박스: 근무지 | 소속 | 온보딩 + 필터 초기화 + 검색 (배경은 페이지 배경보다 8% 짙은 색) */}
+            <div className="bg-[#E4E5E7] rounded-lg px-4 py-3 mb-3 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-4">
+              <FilterGroup label="근무지" first>
+                {[{v:"all", l:"전체"}, {v:"hq", l:"본사"}, {v:"lab", l:"로보틱스센터"}].map((opt) => (
+                  <FilterChip key={opt.v} active={locationFilter === opt.v} onClick={() => setLocationFilter(opt.v)}>{opt.l}</FilterChip>
+                ))}
+              </FilterGroup>
+              <FilterGroup label="소속">
+                <FilterChip active={deptFilter === "all"} onClick={() => setDeptFilter("all")}>전체</FilterChip>
+                {DEPT_CATEGORIES.map((cat) => (
+                  <FilterChip key={cat} active={deptFilter === cat} onClick={() => setDeptFilter(cat)}>{cat}</FilterChip>
+                ))}
+              </FilterGroup>
+              <FilterGroup label="온보딩">
+                <FilterChip active={onboardingFilter === "all"} onClick={() => setOnboardingFilter("all")}>전체</FilterChip>
+                <FilterChip active={onboardingFilter === "on"} onClick={() => setOnboardingFilter("on")} tone="orange">
+                  온보딩 <span className={`ml-1 px-1.5 rounded-full text-[10px] ${onboardingFilter === "on" ? "bg-white/25" : "bg-orange-100 text-orange-600"}`}>{onboardingCount}</span>
+                </FilterChip>
+              </FilterGroup>
+              <div className="flex items-center gap-2 lg:ml-auto">
+                {(locationFilter !== "all" || deptFilter !== "all" || onboardingFilter !== "all" || search.trim()) && (
+                  <button
+                    onClick={() => { setLocationFilter("all"); setDeptFilter("all"); setOnboardingFilter("all"); setSearch(""); }}
+                    className="shrink-0 whitespace-nowrap text-[11px] font-bold text-slate-500 hover:text-[#FF4747] transition-all"
+                  >
+                    ↺ 필터 초기화
+                  </button>
+                )}
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="이름, 소속·그룹·팀, 이메일로 검색"
-                  className="bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs w-full sm:w-64 focus:outline-none focus:border-[#FF4747] transition-all"
+                  placeholder="이름, 소속·그룹·팀, 직무, 이메일로 검색"
+                  className="bg-white border border-white rounded-lg px-3 py-1.5 text-xs w-full lg:w-60 focus:outline-none focus:border-[#FF4747] transition-all"
                 />
               </div>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">근무지</span>
-                  {[{v:"all", l:"전체"}, {v:"hq", l:"본사"}, {v:"lab", l:"로보틱스센터"}].map((opt) => (
-                    <button
-                      key={opt.v}
-                      onClick={() => setLocationFilter(opt.v)}
-                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${locationFilter === opt.v ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
-                    >
-                      {opt.l}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">소속</span>
-                  <button
-                    onClick={() => setDeptFilter("all")}
-                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${deptFilter === "all" ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
-                  >
-                    전체
-                  </button>
-                  {DEPT_CATEGORIES.map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setDeptFilter(cat)}
-                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${deptFilter === cat ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            </div>
+
+            {/* 인원 수 */}
+            <div className="mb-3">
+              <span className="text-xs font-bold text-slate-600">
+                {loadState === "loading" ? "불러오는 중..." : <>총 <span className="text-slate-900">{filteredEmployees.length}</span>명 <span className="text-slate-400 font-semibold">(전체 {employees.length}명)</span></>}
+              </span>
             </div>
 
             {/* 데스크탑(md 이상): 화면 전체 너비를 쓰는 표 */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-xs table-fixed">
                 <colgroup>
-                  <col style={{width: "5%"}} />
+                  <col style={{width: "7%"}} />
                   <col style={{width: "4%"}} />
-                  <col style={{width: "6%"}} />
-                  <col style={{width: "8%"}} />
-                  <col style={{width: "8%"}} />
+                  <col style={{width: "7%"}} />
+                  <col style={{width: "5%"}} />
+                  <col style={{width: "6.5%"}} />
+                  <col style={{width: "6.5%"}} />
                   <col style={{width: "9.5%"}} />
-                  <col style={{width: "8.5%"}} />
-                  <col style={{width: "8%"}} />
+                  <col style={{width: "7.5%"}} />
                   <col style={{width: "9%"}} />
-                  <col style={{width: "9.5%"}} />
-                  <col style={{width: "11.5%"}} />
+                  <col style={{width: "10%"}} />
+                  <col style={{width: "7%"}} />
+                  <col style={{width: "8%"}} />
                   <col style={{width: "5%"}} />
                   <col style={{width: "2%"}} />
                   <col style={{width: "6%"}} />
                 </colgroup>
                 <thead>
-                  <tr className="bg-white border-b-2 border-slate-200 text-slate-400 text-[10px] uppercase tracking-wider">
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">성명</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">생일</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">국문 성명</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">영문 성명</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">소속</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">그룹</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">팀</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">국문 직급</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">영문 직급</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">휴대폰</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">이메일</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">근무지</th>
-                    <th className="text-left px-2.5 py-3 font-bold bg-white whitespace-nowrap">日</th>
-                    <th className="text-right px-2.5 py-3 font-bold bg-white whitespace-nowrap">관리</th>
+                  <tr className="bg-[#E4E5E7] text-slate-600 text-[10px] uppercase tracking-wider">
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">성명</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">생일</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">입사일/통과일</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">국문 성명</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">영문 성명</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">소속</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">그룹</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">팀</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">직무</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">직급</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">휴대폰</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">이메일</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">근무지</th>
+                    <th className="text-left px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">日</th>
+                    <th className="text-right px-2.5 py-3 font-bold bg-[#E4E5E7] whitespace-nowrap">관리</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredEmployees.map((emp) => (
                     <tr key={emp._id} className="bg-white border-b border-slate-100 hover:bg-slate-50 transition-colors">
-                      <td className="px-2.5 py-2.5 font-bold whitespace-nowrap overflow-hidden text-ellipsis">{emp.name}</td>
+                      <td className="px-2.5 py-2.5 font-bold overflow-hidden">
+                        {emp.onboarding && <div className="mb-1"><OnboardingBadge /></div>}
+                        <div className="whitespace-nowrap overflow-hidden text-ellipsis">{emp.name}</div>
+                      </td>
                       <td className="px-2.5 py-2.5 text-slate-500 whitespace-nowrap">{emp.birth}</td>
+                      <td className="px-2.5 py-2.5 text-slate-500 whitespace-nowrap">
+                        {/* 입사일 / 온보딩 통과일 (위아래). 마우스를 올리면 "입사 N일차" 툴팁 */}
+                        {emp.joinDate || emp.probationDate ? (
+                          <div className="relative group inline-block cursor-default">
+                            <div>{emp.joinDate || <span className="text-slate-300">-</span>}</div>
+                            <div className="text-[10px] text-slate-400 mt-0.5">{emp.probationDate || "-"}</div>
+                            {emp.joinDate && (
+                              <span role="tooltip" className="pointer-events-none absolute left-0 bottom-full mb-1.5 z-10 hidden group-hover:block whitespace-nowrap px-2 py-1 rounded-md bg-slate-800 text-white text-[10px] font-bold">
+                                {joinDayText(emp.joinDate)}
+                              </span>
+                            )}
+                          </div>
+                        ) : <span className="text-slate-300">-</span>}
+                        {emp.leaveDate && <div className="text-[10px] font-bold text-slate-400 mt-0.5">퇴사 {emp.leaveDate}</div>}
+                      </td>
                       <td className="px-2.5 py-2.5 whitespace-nowrap overflow-hidden text-ellipsis">{emp.nameKo}</td>
                       <td className="px-2.5 py-2.5 text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">{emp.nameEn}</td>
                       {["div", "group", "team"].map((lv) => (
@@ -749,8 +981,17 @@
                           ) : <span className="text-slate-300">-</span>}
                         </td>
                       ))}
-                      <td className="px-2.5 py-2.5 break-keep whitespace-pre-line">{emp.titleKo}</td>
-                      <td className="px-2.5 py-2.5 text-slate-500 break-words whitespace-pre-line">{emp.titleEn}</td>
+                      {/* 직무 · 직급: 소속/그룹/팀과 같이 국문 위, 영문 아래 */}
+                      {[[emp.jobKo || emp.job, emp.jobEn], [emp.titleKo, emp.titleEn]].map(([ko, en], k) => (
+                        <td key={k} className="px-2.5 py-2.5 align-top">
+                          {ko ? (
+                            <>
+                              <div className="font-semibold break-keep whitespace-pre-line">{ko}</div>
+                              {en && <div className="text-[10px] text-slate-400 break-words whitespace-pre-line leading-tight mt-0.5">{en}</div>}
+                            </>
+                          ) : <span className="text-slate-300">-</span>}
+                        </td>
+                      ))}
                       <td className="px-2.5 py-2.5 text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">+82.{emp.mobile}</td>
                       <td className="px-2.5 py-2.5 text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">{emp.email}@clerobotics.com</td>
                       <td className="px-2.5 py-2.5 whitespace-nowrap">
@@ -765,15 +1006,17 @@
                           <span className="text-slate-300">-</span>
                         )}
                       </td>
-                      <td className="px-2.5 py-2.5 text-right whitespace-nowrap">
-                        <button onClick={() => openEditForm(emp)} className="text-slate-500 hover:text-[#FF4747] font-bold px-2 py-1 transition-all">수정</button>
-                        <button onClick={() => setDeleteTarget(employees.indexOf(emp))} className="text-slate-400 hover:text-red-500 font-bold px-2 py-1 transition-all">삭제</button>
+                      <td className="px-2.5 py-2.5 text-right">
+                        <div className="whitespace-nowrap">
+                          <button onClick={() => openEditForm(emp)} className="text-slate-500 hover:text-[#FF4747] font-bold px-1.5 py-1 transition-all">수정</button>
+                          <button onClick={() => setDeleteTarget(employees.indexOf(emp))} className="text-slate-400 hover:text-red-500 font-bold px-1.5 py-1 transition-all">삭제</button>
+                        </div>
                       </td>
                     </tr>
                   ))}
                   {filteredEmployees.length === 0 && loadState === "loaded" && (
                     <tr className="bg-white">
-                      <td colSpan="14" className="text-center py-10 text-slate-400 text-xs">{employees.length === 0 ? "등록된 임직원이 없습니다. [+ 신규 등록]으로 추가해 주세요." : "검색 결과가 없습니다."}</td>
+                      <td colSpan="15" className="text-center py-10 text-slate-400 text-xs">{employees.length === 0 ? "등록된 임직원이 없습니다. [+ 신규 등록]으로 추가해 주세요." : "검색 결과가 없습니다."}</td>
                     </tr>
                   )}
                 </tbody>
@@ -786,7 +1029,8 @@
                 <div key={`card-${emp._id}`} className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
                   <div className="flex items-start justify-between mb-2">
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {emp.onboarding && <OnboardingBadge />}
                         <span className="font-bold text-sm text-slate-800">{emp.name}</span>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${emp.location === "lab" ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-600"}`}>
                           {emp.location === "lab" ? "로보틱스센터" : "본사"}
@@ -805,9 +1049,11 @@
                   <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-600 border-t border-slate-50 pt-2">
                     <div><span className="text-slate-400">생일</span> {emp.birth}</div>
                     <div><span className="text-slate-400">휴대폰</span> +82.{emp.mobile}</div>
+                    <div className="col-span-2"><span className="text-slate-400">입사일</span> <span title={joinDayText(emp.joinDate)}>{emp.joinDate || "-"}</span><span className="ml-2 text-slate-400">통과일</span> {emp.probationDate || "-"}{emp.leaveDate && <span className="ml-2 text-slate-400">퇴사 {emp.leaveDate}</span>}</div>
                     <div><span className="text-slate-400">소속</span> {emp.divKo || "-"}</div>
                     <div><span className="text-slate-400">그룹</span> {emp.groupKo || "-"}</div>
                     <div className="col-span-2"><span className="text-slate-400">팀</span> {emp.teamKo || "-"}</div>
+                    <div className="col-span-2"><span className="text-slate-400">직무</span> {emp.jobKo || emp.job || "-"}{emp.jobEn && <span className="text-slate-400"> / {emp.jobEn}</span>}</div>
                     <div className="col-span-2 whitespace-pre-line"><span className="text-slate-400">직급</span> {emp.titleKo} <span className="text-slate-400">/ {emp.titleEn}</span></div>
                     <div className="col-span-2 truncate"><span className="text-slate-400">이메일</span> {emp.email}@clerobotics.com</div>
                   </div>
@@ -822,8 +1068,10 @@
               <p className="font-extrabold text-slate-700 mb-1">사용 안내</p>
               <ul className="list-disc pl-4 space-y-0.5 text-slate-500 font-medium">
                 <li>등록/수정/삭제는 누르는 즉시 <b>회사 공유 저장소(Firebase)</b>에 저장되고, 명함·이메일 서명 생성기에도 바로 반영됩니다.</li>
-                <li>예전처럼 JSON 파일을 GitHub에 올릴 필요가 없습니다. <b>[백업 내려받기]</b>는 보관용입니다.</li>
+                <li>예전처럼 JSON 파일을 GitHub에 올릴 필요가 없습니다. <b>[데이터] → 백업 내려받기</b>는 보관용입니다.</li>
                 <li>명함·서명 생성기에서는 <b>성명 + 생일이 정확히 맞는 본인 1명의 정보</b>만 조회됩니다.</li>
+                <li>[+ 신규 등록]으로 추가한 사람에게는 <b>[온보딩]</b> 뱃지가 붙습니다. [수정] → <b>재직 정보</b> 탭에서 온보딩 상태를 <b>완료</b>로 바꾸면 뱃지가 사라지고, <b>[알림 설정]</b>에 등록한 사람에게 메일이 갑니다.</li>
+                <li>재직 정보(입사일·온보딩·온보딩 통과일·퇴사일)는 명함·서명 생성기에는 공개되지 않습니다.</li>
               </ul>
             </div>
           </main>
@@ -834,6 +1082,23 @@
               <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-2xl w-full p-6 space-y-5 my-8">
                 <h3 className="text-lg font-bold text-slate-800">{editingIndex === null ? "신규 임직원 등록" : "임직원 정보 수정"}</h3>
                 <form onSubmit={handleFormSubmit} className="space-y-4">
+                  <div className="flex gap-1 bg-slate-100 p-1 rounded-xl">
+                    {[["info", "임직원 정보"], ["hr", "재직 정보"]].map(([v, l]) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => setFormTab(v)}
+                        className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${formTab === v ? "bg-white text-slate-800 shadow-sm border border-slate-200/50" : "text-slate-500 hover:text-slate-700"}`}
+                      >
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* 두 탭을 같은 칸에 겹쳐 두고 안 보이는 쪽은 invisible → 모달 높이는 둘 중 높은 쪽으로 고정 */}
+                  <div className="grid">
+                  {/* ── 탭 1: 임직원 정보 ── */}
+                  <div className={`col-start-1 row-start-1 space-y-4 ${formTab === "info" ? "" : "invisible"}`} aria-hidden={formTab !== "info"}>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">성명 (인증용)</label>
@@ -875,6 +1140,14 @@
                             <datalist id={"dl-" + lv}>{Array.from(levelMaps[lv].keys()).sort((x, y) => x.localeCompare(y, "ko", { numeric: true })).map((k) => <option key={k} value={k} />)}</datalist>
                           </div>
                         ))}
+                      </div>
+                    </div>
+                    <div className="col-span-2 bg-slate-50/70 border border-slate-200/70 rounded-xl p-3 space-y-2">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase block">직무 <span className="normal-case font-medium">— 비워둘 수 있어요</span></label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input type="text" list="dl-job" value={form.jobKo} onChange={(e) => setJobKo(e.target.value)} placeholder="국문 (예: 비전 알고리즘 개발)" className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                        <input type="text" value={form.jobEn} onChange={(e) => setForm({...form, jobEn: e.target.value})} placeholder="영문 (예: Vision Algorithm Development)" className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747] text-slate-500" />
+                        <datalist id="dl-job">{Array.from(jobMap.keys()).sort((a, b) => a.localeCompare(b, "ko")).map((k) => <option key={k} value={k} />)}</datalist>
                       </div>
                     </div>
                     <div>
@@ -968,6 +1241,76 @@
                       </div>
                     )}
                   </div>
+                  </div>
+
+                  {/* ── 탭 2: 재직 정보 ── */}
+                  <div className={`col-start-1 row-start-1 self-start space-y-4 ${formTab === "hr" ? "" : "invisible"}`} aria-hidden={formTab !== "hr"}>
+                    {/* 1줄: 입사일 */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">입사일</label>
+                        <div className="flex items-center gap-1.5">
+                          <input type="date" value={form.joinDate} onChange={(e) => setJoinDate(e.target.value)} className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                          <button type="button" onClick={() => setForm({...form, joinDate: ""})} className={`text-slate-300 hover:text-red-500 text-xs px-1.5 ${form.joinDate ? "" : "invisible"}`} title="지우기">✕</button>
+                        </div>
+                      </div>
+                    </div>
+                    {/* 2줄: 온보딩 상태 / 온보딩 통과일 */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">온보딩 상태</label>
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={form.onboarding ? "on" : "done"}
+                            onChange={(e) => {
+                              const on = e.target.value === "on";
+                              // 완료로 바꿀 때 온보딩 통과일이 비어 있으면 오늘 날짜를 넣어 둔다
+                              const t = new Date();
+                              const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+                              setForm((f) => ({ ...f, onboarding: on, probationDate: !on && !f.probationDate ? today : f.probationDate }));
+                            }}
+                            className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747] cursor-pointer"
+                          >
+                            <option value="on">온보딩 중</option>
+                            <option value="done">온보딩 완료</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">온보딩 통과일</label>
+                        <div className="flex items-center gap-1.5">
+                          <input type="date" value={form.probationDate} onChange={(e) => setForm({...form, probationDate: e.target.value})} className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                          <button type="button" onClick={() => setForm({...form, probationDate: ""})} className={`text-slate-300 hover:text-red-500 text-xs px-1.5 ${form.probationDate ? "" : "invisible"}`} title="지우기">✕</button>
+                        </div>
+                      </div>
+                    </div>
+                    {/* 3줄: 퇴사일 */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">퇴사일</label>
+                        <div className="flex items-center gap-1.5">
+                          <input type="date" value={form.leaveDate} onChange={(e) => setForm({...form, leaveDate: e.target.value})} className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                          <button type="button" onClick={() => setForm({...form, leaveDate: ""})} className={`text-slate-300 hover:text-red-500 text-xs px-1.5 ${form.leaveDate ? "" : "invisible"}`} title="지우기">✕</button>
+                        </div>
+                      </div>
+                    </div>
+                    {editingIndex !== null && employees[editingIndex] && employees[editingIndex].onboarding && !form.onboarding && (
+                      <div className="p-3 rounded-xl border bg-slate-50 border-slate-200 space-y-1">
+                        {notifyEmails.length ? (
+                          <>
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <input type="checkbox" checked={sendDoneMail} onChange={(e) => setSendDoneMail(e.target.checked)} className="w-4 h-4 accent-[#FF4747]" />
+                              <span className="text-xs font-bold text-slate-600">저장할 때 온보딩 완료 알림 메일 보내기</span>
+                            </label>
+                            <p className="text-[11px] text-slate-500 break-all pl-6">받는 사람: {notifyEmails.join(", ")}</p>
+                          </>
+                        ) : (
+                          <p className="text-[11px] text-slate-500">알림 받을 사람이 없어 메일은 가지 않습니다. 상단 [알림 설정]에서 추가할 수 있습니다.</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  </div>
 
                   {formError && (
                     <div className="p-3 bg-red-50 border border-red-100 rounded-xl text-red-600 text-xs font-semibold text-center">
@@ -982,6 +1325,30 @@
                     </button>
                   </div>
                 </form>
+              </div>
+            </div>
+          )}
+
+          {/* 알림 설정 모달 */}
+          {showSettings && (
+            <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-md w-full p-6 space-y-4">
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-slate-800">온보딩 완료 알림 설정</h3>
+                  <p className="text-xs text-slate-500">[온보딩 완료]를 누를 때 메일을 받을 사람입니다. 한 줄에 한 명씩 전체 메일 주소를 적어 주세요.</p>
+                </div>
+                <textarea
+                  rows={5}
+                  value={settingsText}
+                  onChange={(e) => { setSettingsText(e.target.value); setSettingsError(""); }}
+                  placeholder={"hr@clerobotics.com\nteamlead@clerobotics.com"}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747] resize-y leading-relaxed"
+                />
+                {settingsError && <div className="p-3 bg-red-50 border border-red-100 rounded-xl text-red-600 text-xs font-semibold">{settingsError}</div>}
+                <div className="flex gap-2">
+                  <button onClick={() => setShowSettings(false)} disabled={settingsSaving} className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-xl text-xs font-bold transition-all">취소</button>
+                  <button onClick={saveSettings} disabled={settingsSaving} className="flex-[2] py-3 bg-[#FF4747] hover:bg-[#FF4747]/90 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-60">{settingsSaving ? "저장 중..." : "저장"}</button>
+                </div>
               </div>
             </div>
           )}
