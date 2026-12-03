@@ -152,9 +152,7 @@
           }, onError);
         },
         // existing: 수정할 때 원래 항목 (신규 등록이면 null)
-        // mail: 온보딩 중 → 완료로 바뀔 때 보낼 알림 메일. mail 컬렉션에 함께 저장하면
-        //       Firebase 확장 프로그램 "Trigger Email from Firestore"가 보고 실제 메일을 보냄
-        save: function (record, existing, mail) {
+        save: function (record, existing) {
           record = normDept(record);
           var ref = existing ? db.doc("employees/" + existing._id) : db.collection("employees").doc();
           var order = existing ? existing._order : Date.now();
@@ -171,18 +169,6 @@
             b.set(ref, Object.assign({}, record, meta, { order: order, updatedAt: Date.now() }));
             if (k[1] && k[1] !== k[0]) b.delete(db.doc("employeeLookup/" + k[1])); // 성명/생일이 바뀌면 옛 조회키 삭제
             b.set(db.doc("employeeLookup/" + k[0]), publicCopy(record));
-            if (wasOn && !on && mail && mail.to && mail.to.length) b.set(db.collection("mail").doc(), mail);
-            return b.commit();
-          });
-        },
-        // 알림 설정 (온보딩 완료 메일 받을 사람)
-        getSettings: function () { return db.doc("peopleMeta/settings").get().then(function (s) { return s.exists ? s.data() : {}; }); },
-        saveSettings: function (data) { return db.doc("peopleMeta/settings").set(data, { merge: true }); },
-        remove: function (emp) {
-          return keyOf(emp.name, emp.birth).then(function (k) {
-            var b = db.batch();
-            b.delete(db.doc("employees/" + emp._id));
-            b.delete(db.doc("employeeLookup/" + k));
             return b.commit();
           });
         },
@@ -255,46 +241,6 @@
     };
     const ONBOARDING_MONTHS = 2; // 입사일로부터 온보딩 통과일까지 기본 기간
 
-    const parseEmails = (text) => Array.from(new Set(String(text || "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean)));
-    const isEmail = (x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
-    const escHtml = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-    // 온보딩 완료 알림 메일 (Trigger Email 확장 프로그램 형식: { to, message: { subject, text, html } })
-    const buildOnboardingMail = (emp, to, memo) => {
-      const dept = [emp.divKo, emp.groupKo, emp.teamKo].filter(Boolean).join(" › ") || "-";
-      const title = String(emp.titleKo || "").replace(/\n/g, " / ") || "-";
-      const doneAt = new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
-      const rows = [
-        ["성명", emp.name], ["부서", dept], ["직급", title],
-        ["근무지", emp.location === "lab" ? "로보틱스센터" : "본사"],
-        ["입사일", emp.joinDate || "-"],
-        ["온보딩 통과일", emp.probationDate || "-"],
-        ["완료 처리", doneAt]
-      ];
-      if (memo) rows.push(["메모", memo]);
-      const text = `${emp.name}님의 온보딩이 완료되었습니다.\n\n` + rows.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n\n— CLE Robotics 임직원 정보 관리자";
-      const html =
-        `<div style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:14px;color:#1e293b">` +
-        `<p style="margin:0 0 12px"><b>${escHtml(emp.name)}</b>님의 온보딩이 완료되었습니다.</p>` +
-        `<table style="border-collapse:collapse">` +
-        rows.map(([k, v]) => `<tr><td style="padding:4px 14px 4px 0;color:#64748b;white-space:nowrap">${escHtml(k)}</td><td style="padding:4px 0">${escHtml(v)}</td></tr>`).join("") +
-        `</table><p style="margin:16px 0 0;font-size:12px;color:#94a3b8">CLE Robotics 임직원 정보 관리자에서 자동 발송된 메일입니다.</p></div>`;
-      return {
-        to,
-        message: { subject: `[온보딩 완료] ${emp.name} (${dept})`, text, html },
-        meta: { type: "onboarding-done", employeeId: emp._id, createdAt: Date.now() }
-      };
-    };
-
-    const authErrorText = (err) => {
-      const c = (err && err.code) || "";
-      if (/invalid-credential|wrong-password|user-not-found|invalid-login|invalid-password/.test(c)) return "비밀번호가 일치하지 않습니다.";
-      if (c.includes("too-many-requests")) return "여러 번 틀려서 잠시 막혔습니다. 몇 분 뒤 다시 시도해 주세요.";
-      if (c.includes("network-request-failed")) return "인터넷 연결을 확인해 주세요.";
-      if (c.includes("operation-not-allowed")) return "Firebase에서 '이메일/비밀번호' 로그인이 꺼져 있습니다.";
-      return "로그인하지 못했습니다. (" + (c || "알 수 없는 오류") + ")";
-    };
-
     // 필터 박스의 한 칸 (왼쪽 라벨 + 오른쪽 칩 목록). first 가 아니면 데스크탑에서 왼쪽 세로선으로 구분
     const FilterGroup = ({ label, first, children }) => (
       <div className={`flex items-center gap-2.5 ${first ? "" : "lg:border-l lg:border-white lg:pl-4"}`}>
@@ -345,13 +291,6 @@
       const [deptFilter, setDeptFilter] = useState("all"); // all | 소프트웨어 연구개발 | 성장전략 | 하드웨어 연구개발 | 시스템 연구개발
       const [onboardingFilter, setOnboardingFilter] = useState("all"); // all | on(온보딩 중만)
 
-      // 알림 설정 (온보딩 완료 메일 받을 사람)
-      const [notifyEmails, setNotifyEmails] = useState([]);
-      const [showSettings, setShowSettings] = useState(false);
-      const [settingsText, setSettingsText] = useState("");
-      const [settingsError, setSettingsError] = useState("");
-      const [settingsSaving, setSettingsSaving] = useState(false);
-
       // 등록/수정 폼 모달
       const [showForm, setShowForm] = useState(false);
       const [editingIndex, setEditingIndex] = useState(null); // null = 신규 등록
@@ -359,7 +298,6 @@
       const [formError, setFormError] = useState("");
       const [saving, setSaving] = useState(false);
       const [formTab, setFormTab] = useState("info"); // info: 임직원 정보 | hr: 재직 정보
-      const [sendDoneMail, setSendDoneMail] = useState(true); // 온보딩 완료로 바꿀 때 알림 메일
 
       // 삭제 확인
       const [deleteTarget, setDeleteTarget] = useState(null); // index
@@ -402,27 +340,10 @@
               }
             );
           });
-        DB.getSettings()
-          .then((s) => { if (!cancelled) setNotifyEmails(Array.isArray(s.onboardingNotify) ? s.onboardingNotify : []); })
-          .catch(() => {}); // 규칙이 아직 없으면 조용히 넘어감 (알림 설정 저장 시 안내)
         return () => { cancelled = true; if (unsub) unsub(); };
       }, [isAuthed]);
 
       const onboardingCount = useMemo(() => employees.filter((e) => e.onboarding).length, [employees]);
-
-      const openSettings = () => { setSettingsText(notifyEmails.join("\n")); setSettingsError(""); setShowSettings(true); };
-      const saveSettings = () => {
-        const list = parseEmails(settingsText);
-        const bad = list.filter((x) => !isEmail(x));
-        if (bad.length) { setSettingsError("이메일 형식이 아닌 항목이 있습니다: " + bad.join(", ")); return; }
-        setSettingsSaving(true);
-        DB.saveSettings({ onboardingNotify: list, updatedAt: Date.now() })
-          .then(() => { setNotifyEmails(list); setShowSettings(false); showToast(`알림 받을 사람을 저장했습니다 (${list.length}명).`); })
-          .catch((err) => setSettingsError(err && err.code === "permission-denied"
-            ? "저장 권한이 없습니다. Firestore 규칙에 peopleMeta 쓰기 권한이 있는지 확인해 주세요."
-            : "저장하지 못했습니다. 다시 시도해 주세요."))
-          .finally(() => setSettingsSaving(false));
-      };
 
       const handlePasswordSubmit = (e) => {
         e.preventDefault();
@@ -554,7 +475,6 @@
         setEditingIndex(realIndex);
         setFormError("");
         setFormTab("info");
-        setSendDoneMail(true);
         setShowForm(true);
       };
 
@@ -638,22 +558,16 @@
         }
 
         const existing = editingIndex === null ? null : employees[editingIndex];
-        // 온보딩 중 → 완료로 바꾸면 알림 메일 (알림 설정에 받는 사람이 있을 때만)
         const doneNow = !!(existing && existing.onboarding && !record.onboarding);
-        const mail = doneNow && sendDoneMail && notifyEmails.length
-          ? buildOnboardingMail(Object.assign({}, record, { _id: existing._id }), notifyEmails)
-          : null;
         setSaving(true);
-        DB.save(record, existing, mail)
+        DB.save(record, existing)
           .then(() => {
             setShowForm(false);
             showToast(existing
-              ? `${record.name}님의 정보를 수정했습니다.` + (doneNow ? " 온보딩 완료로 바꿨습니다." : "") + (mail ? ` 알림 메일을 ${notifyEmails.length}명에게 보냅니다.` : "")
+              ? `${record.name}님의 정보를 수정했습니다.` + (doneNow ? " 온보딩 완료로 바꿨습니다." : "")
               : `${record.name}님을 등록했습니다. 명함·서명 생성기에서 바로 사용할 수 있습니다.`);
           })
-          .catch((err) => setFormError(err && err.code === "permission-denied" && mail
-            ? "저장하지 못했습니다. Firestore 규칙에 mail 컬렉션 쓰기 권한이 있는지 확인해 주세요."
-            : "저장하지 못했습니다. 인터넷 연결이나 로그인 상태를 확인해 주세요."))
+          .catch(() => setFormError("저장하지 못했습니다. 인터넷 연결이나 로그인 상태를 확인해 주세요."))
           .finally(() => setSaving(false));
       };
 
@@ -805,14 +719,6 @@
                   </div>
                 )}
               </div>
-              <button
-                onClick={openSettings}
-                disabled={loadState !== "loaded"}
-                title="온보딩 완료 시 알림 메일을 받을 사람 설정"
-                className="flex-1 sm:flex-none whitespace-nowrap px-4 py-2 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 rounded-xl text-xs font-bold transition-all disabled:opacity-50"
-              >
-                알림 설정{notifyEmails.length ? ` (${notifyEmails.length})` : ""}
-              </button>
               <button
                 onClick={openNewForm}
                 disabled={loadState !== "loaded"}
@@ -1070,7 +976,7 @@
                 <li>등록/수정/삭제는 누르는 즉시 <b>회사 공유 저장소(Firebase)</b>에 저장되고, 명함·이메일 서명 생성기에도 바로 반영됩니다.</li>
                 <li>예전처럼 JSON 파일을 GitHub에 올릴 필요가 없습니다. <b>[데이터] → 백업 내려받기</b>는 보관용입니다.</li>
                 <li>명함·서명 생성기에서는 <b>성명 + 생일이 정확히 맞는 본인 1명의 정보</b>만 조회됩니다.</li>
-                <li>[+ 신규 등록]으로 추가한 사람에게는 <b>[온보딩]</b> 뱃지가 붙습니다. [수정] → <b>재직 정보</b> 탭에서 온보딩 상태를 <b>완료</b>로 바꾸면 뱃지가 사라지고, <b>[알림 설정]</b>에 등록한 사람에게 메일이 갑니다.</li>
+                <li>[+ 신규 등록]으로 추가한 사람에게는 <b>[온보딩]</b> 뱃지가 붙습니다. [수정] → <b>재직 정보</b> 탭에서 온보딩 상태를 <b>온보딩 완료</b>로 바꾸면 뱃지가 사라집니다. 입사일을 넣으면 온보딩 통과일이 2개월 뒤로 자동 입력됩니다.</li>
                 <li>재직 정보(입사일·온보딩·온보딩 통과일·퇴사일)는 명함·서명 생성기에는 공개되지 않습니다.</li>
               </ul>
             </div>
@@ -1294,21 +1200,6 @@
                         </div>
                       </div>
                     </div>
-                    {editingIndex !== null && employees[editingIndex] && employees[editingIndex].onboarding && !form.onboarding && (
-                      <div className="p-3 rounded-xl border bg-slate-50 border-slate-200 space-y-1">
-                        {notifyEmails.length ? (
-                          <>
-                            <label className="flex items-center gap-2 cursor-pointer">
-                              <input type="checkbox" checked={sendDoneMail} onChange={(e) => setSendDoneMail(e.target.checked)} className="w-4 h-4 accent-[#FF4747]" />
-                              <span className="text-xs font-bold text-slate-600">저장할 때 온보딩 완료 알림 메일 보내기</span>
-                            </label>
-                            <p className="text-[11px] text-slate-500 break-all pl-6">받는 사람: {notifyEmails.join(", ")}</p>
-                          </>
-                        ) : (
-                          <p className="text-[11px] text-slate-500">알림 받을 사람이 없어 메일은 가지 않습니다. 상단 [알림 설정]에서 추가할 수 있습니다.</p>
-                        )}
-                      </div>
-                    )}
                   </div>
                   </div>
 
@@ -1325,30 +1216,6 @@
                     </button>
                   </div>
                 </form>
-              </div>
-            </div>
-          )}
-
-          {/* 알림 설정 모달 */}
-          {showSettings && (
-            <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-md w-full p-6 space-y-4">
-                <div className="space-y-1">
-                  <h3 className="text-base font-bold text-slate-800">온보딩 완료 알림 설정</h3>
-                  <p className="text-xs text-slate-500">[온보딩 완료]를 누를 때 메일을 받을 사람입니다. 한 줄에 한 명씩 전체 메일 주소를 적어 주세요.</p>
-                </div>
-                <textarea
-                  rows={5}
-                  value={settingsText}
-                  onChange={(e) => { setSettingsText(e.target.value); setSettingsError(""); }}
-                  placeholder={"hr@clerobotics.com\nteamlead@clerobotics.com"}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747] resize-y leading-relaxed"
-                />
-                {settingsError && <div className="p-3 bg-red-50 border border-red-100 rounded-xl text-red-600 text-xs font-semibold">{settingsError}</div>}
-                <div className="flex gap-2">
-                  <button onClick={() => setShowSettings(false)} disabled={settingsSaving} className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-xl text-xs font-bold transition-all">취소</button>
-                  <button onClick={saveSettings} disabled={settingsSaving} className="flex-[2] py-3 bg-[#FF4747] hover:bg-[#FF4747]/90 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-60">{settingsSaving ? "저장 중..." : "저장"}</button>
-                </div>
               </div>
             </div>
           )}
