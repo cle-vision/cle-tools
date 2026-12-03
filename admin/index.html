@@ -506,7 +506,6 @@
         const lvName = { div: "소속", group: "그룹", team: "팀" };
         const half = ["div", "group", "team"].find((lv) => !!String(form[lv + "Ko"]).trim() !== !!String(form[lv + "En"]).trim());
         if (half) { failOn("info", `${lvName[half]}의 국문과 영문을 함께 입력해 주세요.`); return; }
-        if (!!form.jobKo.trim() !== !!form.jobEn.trim()) { failOn("info", "직무의 국문과 영문을 함께 입력해 주세요."); return; }
         if (!/^\d{4}$/.test(form.birth.trim())) {
           failOn("info", "생년월일은 MMDD 형식의 숫자 4자리로 입력해 주세요 (예: 0520).");
           return;
@@ -536,7 +535,9 @@
           mobile: form.mobile.trim(),
           email: form.email.trim(),
           location: form.location,
-          ...(form.jobKo.trim() ? { jobKo: form.jobKo.trim(), jobEn: form.jobEn.trim() } : {}),
+          // 직무는 국문·영문 중 하나만 써도 저장 (빈 칸은 저장하지 않음)
+          ...(form.jobKo.trim() ? { jobKo: form.jobKo.trim() } : {}),
+          ...(form.jobEn.trim() ? { jobEn: form.jobEn.trim() } : {}),
           onboarding: !!form.onboarding
         };
         // 재직 정보 (모두 선택 항목, YYYY-MM-DD)
@@ -888,7 +889,7 @@
                         </td>
                       ))}
                       {/* 직무 · 직급: 소속/그룹/팀과 같이 국문 위, 영문 아래 */}
-                      {[[emp.jobKo || emp.job, emp.jobEn], [emp.titleKo, emp.titleEn]].map(([ko, en], k) => (
+                      {[[emp.jobKo || emp.job || emp.jobEn, emp.jobKo || emp.job ? emp.jobEn : ""], [emp.titleKo, emp.titleEn]].map(([ko, en], k) => (
                         <td key={k} className="px-2.5 py-2.5 align-top">
                           {ko ? (
                             <>
@@ -959,7 +960,7 @@
                     <div><span className="text-slate-400">소속</span> {emp.divKo || "-"}</div>
                     <div><span className="text-slate-400">그룹</span> {emp.groupKo || "-"}</div>
                     <div className="col-span-2"><span className="text-slate-400">팀</span> {emp.teamKo || "-"}</div>
-                    <div className="col-span-2"><span className="text-slate-400">직무</span> {emp.jobKo || emp.job || "-"}{emp.jobEn && <span className="text-slate-400"> / {emp.jobEn}</span>}</div>
+                    <div className="col-span-2"><span className="text-slate-400">직무</span> {emp.jobKo || emp.job || emp.jobEn || "-"}{(emp.jobKo || emp.job) && emp.jobEn && <span className="text-slate-400"> / {emp.jobEn}</span>}</div>
                     <div className="col-span-2 whitespace-pre-line"><span className="text-slate-400">직급</span> {emp.titleKo} <span className="text-slate-400">/ {emp.titleEn}</span></div>
                     <div className="col-span-2 truncate"><span className="text-slate-400">이메일</span> {emp.email}@clerobotics.com</div>
                   </div>
@@ -1049,7 +1050,7 @@
                       </div>
                     </div>
                     <div className="col-span-2 bg-slate-50/70 border border-slate-200/70 rounded-xl p-3 space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase block">직무 <span className="normal-case font-medium">— 비워둘 수 있어요</span></label>
+                      <label className="text-[10px] font-bold text-slate-400 uppercase block">직무 <span className="normal-case font-medium">— 국문·영문 중 하나만 써도 돼요</span></label>
                       <div className="grid grid-cols-2 gap-2">
                         <input type="text" list="dl-job" value={form.jobKo} onChange={(e) => setJobKo(e.target.value)} placeholder="국문 (예: 비전 알고리즘 개발)" className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
                         <input type="text" value={form.jobEn} onChange={(e) => setForm({...form, jobEn: e.target.value})} placeholder="영문 (예: Vision Algorithm Development)" className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747] text-slate-500" />
