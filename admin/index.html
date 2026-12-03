@@ -222,6 +222,12 @@
     );
 
     // 입사일(YYYY-MM-DD) → "입사 12일차" / "입사 D-3"
+    // 오늘 날짜 "YYYY-MM-DD" (내 컴퓨터 시간 기준)
+    const todayStr = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
+    // 퇴사자: 퇴사일이 오늘이거나 이미 지난 사람. 퇴사일이 앞으로의 날짜면 "퇴사 예정"으로 아직 재직자에 포함
+    const isLeft = (emp) => !!emp.leaveDate && emp.leaveDate <= todayStr();
+    const isLeaving = (emp) => !!emp.leaveDate && emp.leaveDate > todayStr();
+
     const joinDayText = (d) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return "";
       const t = new Date();
@@ -231,15 +237,17 @@
       return diff >= 0 ? `입사 ${diff + 1}일차` : `입사 D-${-diff}`;
     };
 
-    // "YYYY-MM-DD" + n개월 (말일 보정: 12-31 + 2개월 → 02-28/29)
-    const addMonths = (d, n) => {
+    const ONBOARDING_MONTHS = 2; // 입사일로부터 온보딩 통과일까지 기본 기간
+    // 온보딩 통과일 기본값 = 입사일 + 2개월 - 1일 (예: 11-12 입사 → 01-11)
+    // 2개월 뒤 같은 날짜가 없으면 그 달 말일 (예: 12-31 입사 → 02-28)
+    const defaultProbation = (d) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return "";
       const [y, m, dd] = d.split("-").map(Number);
-      const total = (m - 1) + n, ny = y + Math.floor(total / 12), nm = ((total % 12) + 12) % 12;
+      const total = (m - 1) + ONBOARDING_MONTHS, ny = y + Math.floor(total / 12), nm = total % 12;
       const last = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
-      return `${ny}-${String(nm + 1).padStart(2, "0")}-${String(Math.min(dd, last)).padStart(2, "0")}`;
+      const r = dd > last ? new Date(Date.UTC(ny, nm, last)) : new Date(Date.UTC(ny, nm, dd - 1));
+      return r.toISOString().slice(0, 10);
     };
-    const ONBOARDING_MONTHS = 2; // 입사일로부터 온보딩 통과일까지 기본 기간
 
     // 필터 박스의 한 칸 (왼쪽 라벨 + 오른쪽 칩 목록). first 가 아니면 데스크탑에서 왼쪽 세로선으로 구분
     const FilterGroup = ({ label, first, children }) => (
@@ -289,7 +297,7 @@
       const [search, setSearch] = useState("");
       const [locationFilter, setLocationFilter] = useState("all"); // all | hq | lab
       const [deptFilter, setDeptFilter] = useState("all"); // all | 소프트웨어 연구개발 | 성장전략 | 하드웨어 연구개발 | 시스템 연구개발
-      const [onboardingFilter, setOnboardingFilter] = useState("all"); // all | on(온보딩 중만)
+      const [onboardingFilter, setOnboardingFilter] = useState("all"); // 재직 상태 필터: all(재직자 전체) | on(온보딩) | left(퇴사)
 
       // 등록/수정 폼 모달
       const [showForm, setShowForm] = useState(false);
@@ -343,7 +351,10 @@
         return () => { cancelled = true; if (unsub) unsub(); };
       }, [isAuthed]);
 
-      const onboardingCount = useMemo(() => employees.filter((e) => e.onboarding).length, [employees]);
+      // 재직자(퇴사자 제외)와 퇴사자를 나눠 둔다. 기본 목록·인원 수는 재직자 기준
+      const activeEmployees = useMemo(() => employees.filter((e) => !isLeft(e)), [employees]);
+      const leftCount = employees.length - activeEmployees.length;
+      const onboardingCount = useMemo(() => activeEmployees.filter((e) => e.onboarding).length, [activeEmployees]);
 
       const handlePasswordSubmit = (e) => {
         e.preventDefault();
@@ -368,7 +379,8 @@
       }, [employees]);
 
       const filteredEmployees = useMemo(() => {
-        let list = employees;
+        // [퇴사]를 누르면 퇴사자만, 아니면 재직자만
+        let list = onboardingFilter === "left" ? employees.filter(isLeft) : activeEmployees;
         if (locationFilter !== "all") {
           list = list.filter((emp) => (emp.location || "hq") === locationFilter);
         }
@@ -387,7 +399,7 @@
           );
         }
         return list;
-      }, [employees, search, locationFilter, deptFilter, onboardingFilter]);
+      }, [employees, activeEmployees, search, locationFilter, deptFilter, onboardingFilter]);
 
       // 이미 등록된 임직원들의 부서(파트)/직급 조합을 프리셋으로 추출 (중복 제거, 가나다순).
       // 기존 명단에서 소속/그룹/팀 조합과, 단계별 국문→영문 대응표를 뽑는다 (입력 도우미용)
@@ -481,9 +493,9 @@
       // 입사일을 넣으면 온보딩 통과일을 입사일 + 2개월로 자동 기입.
       // 통과일이 비어 있거나 이전 입사일로 자동 계산된 값 그대로일 때만 바꾸고, 직접 고친 날짜는 건드리지 않는다.
       const setJoinDate = (value) => setForm((f) => {
-        const prevAuto = addMonths(f.joinDate, ONBOARDING_MONTHS);
+        const prevAuto = defaultProbation(f.joinDate);
         const untouched = !f.probationDate || f.probationDate === prevAuto;
-        return { ...f, joinDate: value, probationDate: untouched ? addMonths(value, ONBOARDING_MONTHS) : f.probationDate };
+        return { ...f, joinDate: value, probationDate: untouched ? defaultProbation(value) : f.probationDate };
       });
 
       const closeForm = () => {
@@ -782,10 +794,13 @@
                   <FilterChip key={cat} active={deptFilter === cat} onClick={() => setDeptFilter(cat)}>{cat}</FilterChip>
                 ))}
               </FilterGroup>
-              <FilterGroup label="온보딩">
+              <FilterGroup label="재직 상태">
                 <FilterChip active={onboardingFilter === "all"} onClick={() => setOnboardingFilter("all")}>전체</FilterChip>
                 <FilterChip active={onboardingFilter === "on"} onClick={() => setOnboardingFilter("on")} tone="orange">
                   온보딩 <span className={`ml-1 px-1.5 rounded-full text-[10px] ${onboardingFilter === "on" ? "bg-white/25" : "bg-orange-100 text-orange-600"}`}>{onboardingCount}</span>
+                </FilterChip>
+                <FilterChip active={onboardingFilter === "left"} onClick={() => setOnboardingFilter("left")}>
+                  퇴사 <span className={`ml-1 px-1.5 rounded-full text-[10px] ${onboardingFilter === "left" ? "bg-white/25" : "bg-slate-100 text-slate-500"}`}>{leftCount}</span>
                 </FilterChip>
               </FilterGroup>
               <div className="flex items-center gap-2 lg:ml-auto">
@@ -810,7 +825,9 @@
             {/* 인원 수 */}
             <div className="mb-3">
               <span className="text-xs font-bold text-slate-600">
-                {loadState === "loading" ? "불러오는 중..." : <>총 <span className="text-slate-900">{filteredEmployees.length}</span>명 <span className="text-slate-400 font-semibold">(전체 {employees.length}명)</span></>}
+                {loadState === "loading" ? "불러오는 중..." : onboardingFilter === "left"
+                  ? <>퇴사자 <span className="text-slate-900">{filteredEmployees.length}</span>명 <span className="text-slate-400 font-semibold">(재직 인원 수에는 포함되지 않음)</span></>
+                  : <>총 <span className="text-slate-900">{filteredEmployees.length}</span>명 <span className="text-slate-400 font-semibold">(전체 {activeEmployees.length}명)</span></>}
               </span>
             </div>
 
@@ -857,7 +874,7 @@
                   {filteredEmployees.map((emp) => (
                     <tr key={emp._id} className="bg-white border-b border-slate-100 hover:bg-slate-50 transition-colors">
                       <td className="px-2.5 py-2.5 font-bold overflow-hidden">
-                        {emp.onboarding && <div className="mb-1"><OnboardingBadge /></div>}
+                        {isLeft(emp) ? <div className="mb-1"><span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-500 text-white text-[10px] font-extrabold whitespace-nowrap">퇴사</span></div> : emp.onboarding && <div className="mb-1"><OnboardingBadge /></div>}
                         <div className="whitespace-nowrap overflow-hidden text-ellipsis">{emp.name}</div>
                       </td>
                       <td className="px-2.5 py-2.5 text-slate-500 whitespace-nowrap">{emp.birth}</td>
@@ -874,7 +891,7 @@
                             )}
                           </div>
                         ) : <span className="text-slate-300">-</span>}
-                        {emp.leaveDate && <div className="text-[10px] font-bold text-slate-400 mt-0.5">퇴사 {emp.leaveDate}</div>}
+                        {emp.leaveDate && <div className={`text-[10px] font-bold mt-0.5 ${isLeaving(emp) ? "text-[#FF4747]" : "text-slate-400"}`}>{isLeaving(emp) ? "퇴사 예정" : "퇴사"} {emp.leaveDate}</div>}
                       </td>
                       <td className="px-2.5 py-2.5 whitespace-nowrap overflow-hidden text-ellipsis">{emp.nameKo}</td>
                       <td className="px-2.5 py-2.5 text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">{emp.nameEn}</td>
@@ -937,7 +954,7 @@
                   <div className="flex items-start justify-between mb-2">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        {emp.onboarding && <OnboardingBadge />}
+                        {isLeft(emp) ? <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-500 text-white text-[10px] font-extrabold whitespace-nowrap">퇴사</span> : emp.onboarding && <OnboardingBadge />}
                         <span className="font-bold text-sm text-slate-800">{emp.name}</span>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${emp.location === "lab" ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-600"}`}>
                           {emp.location === "lab" ? "로보틱스센터" : "본사"}
@@ -956,7 +973,7 @@
                   <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-600 border-t border-slate-50 pt-2">
                     <div><span className="text-slate-400">생일</span> {emp.birth}</div>
                     <div><span className="text-slate-400">휴대폰</span> +82.{emp.mobile}</div>
-                    <div className="col-span-2"><span className="text-slate-400">입사일</span> <span title={joinDayText(emp.joinDate)}>{emp.joinDate || "-"}</span><span className="ml-2 text-slate-400">통과일</span> {emp.probationDate || "-"}{emp.leaveDate && <span className="ml-2 text-slate-400">퇴사 {emp.leaveDate}</span>}</div>
+                    <div className="col-span-2"><span className="text-slate-400">입사일</span> <span title={joinDayText(emp.joinDate)}>{emp.joinDate || "-"}</span><span className="ml-2 text-slate-400">통과일</span> {emp.probationDate || "-"}{emp.leaveDate && <span className={`ml-2 ${isLeaving(emp) ? "text-[#FF4747]" : "text-slate-400"}`}>{isLeaving(emp) ? "퇴사 예정" : "퇴사"} {emp.leaveDate}</span>}</div>
                     <div><span className="text-slate-400">소속</span> {emp.divKo || "-"}</div>
                     <div><span className="text-slate-400">그룹</span> {emp.groupKo || "-"}</div>
                     <div className="col-span-2"><span className="text-slate-400">팀</span> {emp.teamKo || "-"}</div>
@@ -977,7 +994,8 @@
                 <li>등록/수정/삭제는 누르는 즉시 <b>회사 공유 저장소(Firebase)</b>에 저장되고, 명함·이메일 서명 생성기에도 바로 반영됩니다.</li>
                 <li>예전처럼 JSON 파일을 GitHub에 올릴 필요가 없습니다. <b>[데이터] → 백업 내려받기</b>는 보관용입니다.</li>
                 <li>명함·서명 생성기에서는 <b>성명 + 생일이 정확히 맞는 본인 1명의 정보</b>만 조회됩니다.</li>
-                <li>[+ 신규 등록]으로 추가한 사람에게는 <b>[온보딩]</b> 뱃지가 붙습니다. [수정] → <b>재직 정보</b> 탭에서 온보딩 상태를 <b>온보딩 완료</b>로 바꾸면 뱃지가 사라집니다. 입사일을 넣으면 온보딩 통과일이 2개월 뒤로 자동 입력됩니다.</li>
+                <li>[+ 신규 등록]으로 추가한 사람에게는 <b>[온보딩]</b> 뱃지가 붙습니다. [수정] → <b>재직 정보</b> 탭에서 온보딩 상태를 <b>온보딩 완료</b>로 바꾸면 뱃지가 사라집니다. 입사일을 넣으면 온보딩 통과일이 2개월 - 1일 뒤로 자동 입력됩니다.</li>
+                <li>퇴사일이 오늘이거나 지난 사람은 목록과 인원 수에서 빠지고, 필터의 <b>[퇴사]</b>를 누르면 볼 수 있습니다. 앞으로의 날짜를 넣으면 그날까지는 "퇴사 예정"으로 목록에 남습니다.</li>
                 <li>재직 정보(입사일·온보딩·온보딩 통과일·퇴사일)는 명함·서명 생성기에는 공개되지 않습니다.</li>
               </ul>
             </div>
