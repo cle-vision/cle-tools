@@ -87,7 +87,8 @@ main.view{grid-row:2}
 .pp-note[hidden]{display:none}
 .dispbtn{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;cursor:pointer}
 .dispbtn[aria-expanded="true"]{background:var(--sel);color:var(--selInk);border-color:var(--sel)}
-.disppop{width:292px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 0;box-shadow:0 8px 28px rgba(20,30,45,.18)}
+.pp-toggles label span{white-space:nowrap}
+.disppop{width:316px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 0;box-shadow:0 8px 28px rgba(20,30,45,.18)}
 .pp-sec{padding:12px 16px}
 .pp-sec + .pp-sec{border-top:1px solid var(--line)}
 .pp-h{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:10px;letter-spacing:.02em}
@@ -212,19 +213,22 @@ td .num{font-size:18px;font-weight:600}
 .xlab span{flex:1;min-width:0;text-align:center;font-size:10.5px;color:var(--muted);white-space:nowrap;letter-spacing:-.02em}
 .xlab span.on{color:var(--ink);font-weight:700}
 .cmphint{font-size:11.5px;color:var(--muted);margin-top:6px}
-.fovcard{position:absolute;right:16px;bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px 4px;min-width:290px;box-shadow:0 4px 14px rgba(20,30,45,.10);font-size:13px;z-index:2}
+.fovcard{position:absolute;right:16px;bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px 4px;min-width:290px;max-width:calc(100% - 32px);max-height:calc(100% - 28px);overflow:auto;box-shadow:0 4px 14px rgba(20,30,45,.10);font-size:13px;z-index:4}
 .fovtitle{font-size:13px;font-weight:600;margin-bottom:2px}
+.fovcard table{min-width:max-content;width:100%}
 .fovhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .fovtog{flex:none;width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;padding:0}
 .fovtog:hover{background:var(--chip);color:var(--ink)}
 .fovtog svg{transition:transform .15s}
 .fovcard.folded .fovtog svg{transform:rotate(180deg)}
 .fovcard.folded table{display:none}
-.fovcard.folded{padding:8px 14px;min-width:0}
+.fovcard.folded{padding:8px 14px;min-width:0;width:246px;max-width:calc(100% - 32px);overflow:hidden}
+.fovcard.folded .fovtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fovcard.folded .fovtitle{margin-bottom:0}
 .fovcard th,.fovcard td,.fovcard td .num{font-size:13px}
 .fovcard td .num{font-weight:400}
-.fovcard.wide{min-width:560px;padding:10px 16px 5px}
+.fovcard.wide{min-width:0;width:min(600px, calc(100% - 32px));padding:10px 16px 5px}
+.fovcard.wide.folded{width:246px;padding:8px 14px}
 .fovcard .hsub{font-size:11px;color:var(--muted);font-weight:400}
 .fovcard.wide .fovtitle{margin-bottom:6px}
 .fovcard.wide td,.fovcard.wide th{padding-top:7px;padding-bottom:7px}
@@ -276,7 +280,24 @@ canvas:active{cursor:grabbing}
 .lbl.name{background:none;border:0;box-shadow:none;padding:0;font-size:14px;color:#111!important;transform:translate(-50%,-100%)!important;text-align:center}
 .lbl.name span{color:#111}
 .lbl strong{font-weight:600}
-.viewbar{position:absolute;left:16px;bottom:16px;z-index:3}
+.viewbar{position:absolute;left:16px;bottom:16px;z-index:3;display:flex;gap:8px}
+.vb-item{position:relative}
+#viewBtn,#dirBtn{width:42px;padding:0;justify-content:center}
+#dirBtn .ic-side{display:none}
+#dirBtn.side .ic-top{display:none}#dirBtn.side .ic-side{display:block}
+.viewmenu button svg{flex:none}
+#dirMenu{min-width:132px}
+#dirMenu button{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.langwrap{position:absolute;right:62px;top:14px;z-index:3}
+.tright .langwrap{position:relative;right:auto;top:auto;z-index:6}
+.tright .langbtn{height:36px;border-radius:9px}
+.langbtn{width:auto!important;min-width:38px;padding:0 9px;font:inherit;font-size:12.5px;font-weight:700;letter-spacing:.03em}
+.langmenu{position:absolute;right:0;top:calc(100% + 6px);display:flex;flex-direction:column;min-width:110px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 6px 20px rgba(20,30,45,.16)}
+.langmenu[hidden]{display:none}
+.langmenu button{font:inherit;font-size:13px;text-align:left;border:0;background:transparent;color:var(--ink);padding:7px 10px;border-radius:7px;cursor:pointer}
+.langmenu button:hover{background:var(--chip)}
+.langmenu button[aria-pressed="true"]{font-weight:700}
+.embed #fsSec{display:none}
 .vbtn{display:flex;align-items:center;gap:6px;height:42px;padding:0 14px;font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;cursor:pointer;box-shadow:0 4px 14px rgba(20,30,45,.10)}
 .vbtn[aria-expanded="true"]{border-color:var(--ink)}
 .viewmenu{position:absolute;left:0;bottom:calc(100% + 6px);display:flex;flex-direction:column;min-width:96px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 6px 20px rgba(20,30,45,.16)}
@@ -289,10 +310,8 @@ canvas:active{cursor:grabbing}
 .title3d .n{font-family:'YdestreetB',"IBM Plex Sans KR",system-ui,sans-serif;font-size:16px;font-weight:700;letter-spacing:0}
 .title3d .d{color:var(--vink,var(--muted));opacity:.8;font-size:14px;margin-top:2px}
 /* homepage embed mode */
-.embed .topbar,.embed aside.dock{display:none}
+.embed .topbar{display:none}
 .embed body::before{display:none}
-.embed .app{grid-template-rows:minmax(0,1fr)}
-.embed main.view{grid-row:1}
 /* on phones inside the homepage: vertical swipes scroll the page, horizontal swipes / pinch drive the 3D */
 .embed canvas{touch-action:pan-y}
 /* small embeds: tighter chrome */
@@ -305,6 +324,8 @@ canvas:active{cursor:grabbing}
   .embed .fovcard,.embed .fovcard th,.embed .fovcard td,.embed .fovcard td .num,.embed .fovtitle{font-size:12px}
   .embed .fovcard.wide{min-width:0}
   .embed .dispwrap{right:10px;top:10px}
+  .embed .langwrap{right:56px;top:10px}
+  .embed #viewBtn,.embed #dirBtn{width:38px}
   .embed .disppop{width:min(292px,calc(100vw - 20px));max-height:calc(100vh - 70px);overflow:auto}
 }
 @media (max-width:880px){
@@ -323,7 +344,7 @@ canvas:active{cursor:grabbing}
 <body>
 <div class="app">
   <header class="topbar">
-    <a class="logolink" id="logoLink" href="" title="새로고침" aria-label="CLE ROBOTICS · 새로고침"><svg class="logo" role="img" aria-label="로고" width="106" height="20" viewBox="0 0 106 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <a class="logolink" id="logoLink" href="" data-i18n-title="refresh" title="새로고침" aria-label="CLE ROBOTICS"><svg class="logo" role="img" aria-label="로고" width="106" height="20" viewBox="0 0 106 20" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g clip-path="url(#clip0_13672_1349384)">
 <path d="M17.5356 5.00146H16.1421V7.90504H17.5356V5.00146Z" fill="currentColor"/>
 <path d="M20.3619 7.90357C20.6216 7.90357 20.7964 7.63501 20.69 7.39811L19.6195 5H18.0942L19.3915 7.90357H20.3631H20.3619Z" fill="#E53935"/>
@@ -350,56 +371,56 @@ canvas:active{cursor:grabbing}
 </defs>
 </svg></a>
     <div class="segwrap">
-      <div class="seg" id="models" role="radiogroup" aria-label="모델 선택"></div>
+      <div class="seg" id="models" role="radiogroup" data-i18n-aria="modelSelect" aria-label="모델 선택"></div>
       <div class="allmenu" id="allMenu" role="menu" hidden>
-        <button role="menuitemradio" aria-checked="true" data-s="row">나란히</button>
-        <button role="menuitemradio" aria-checked="false" data-s="overlay">겹쳐보기</button>
+        <button role="menuitemradio" aria-checked="true" data-s="row" data-i18n="row">나란히</button>
+        <button role="menuitemradio" aria-checked="false" data-s="overlay" data-i18n="overlay">겹쳐보기</button>
       </div>
     </div>
     <div class="tright">
-      <div class="seg sm" id="modeSeg" role="radiogroup" aria-label="촬영 방향">
-        <button role="radio" aria-checked="true" data-m="top" title="촬영 방향: 카메라가 위에서 아래로 촬영">하향 촬영</button>
-        <button role="radio" aria-checked="false" data-m="side" title="촬영 방향: 카메라가 옆에서 수평으로 촬영">수평 촬영</button>
+      <div class="seg sm" id="modeSeg" role="radiogroup" data-i18n-aria="dir" aria-label="촬영 방향">
+        <button role="radio" aria-checked="true" data-m="top" data-i18n="dirTop" data-i18n-title="dirTopT" title="카메라가 위에서 아래로 촬영">하향 촬영</button>
+        <button role="radio" aria-checked="false" data-m="side" data-i18n="dirSide" data-i18n-title="dirSideT" title="카메라가 옆에서 수평으로 촬영">수평 촬영</button>
       </div>
     </div>
   </header>
   <aside class="dock">
     <div class="dockbar">
-      <button class="handle" id="dockToggle" aria-expanded="false" aria-controls="dockBody" aria-label="하단 메뉴 접기/펼치기" title="하단 메뉴 접기/펼치기"><span></span></button>
+      <button class="handle" id="dockToggle" aria-expanded="false" aria-controls="dockBody" data-i18n-aria="dockT" data-i18n-title="dockT" aria-label="하단 메뉴 접기/펼치기" title="하단 메뉴 접기/펼치기"><span></span></button>
     </div>
     <div class="dockbody collapsed" id="dockBody"><div class="dockinner"><div class="dockgrid">
       <section class="dk dk-model">
-        <h2>모델 정보</h2>
+        <h2 data-i18n="modelInfo">모델 정보</h2>
         <div class="msize" id="bodyCap"></div>
       </section>
       <section class="dk dk-obj">
-        <h2>대상체</h2>
-        <div class="objs" id="objs" role="group" aria-label="대상체 선택">
-          <button data-o="none">없음</button>
-          <button data-o="bolt">볼트</button>
-          <button data-o="can" aria-pressed="true">캔</button>
-          <button data-o="nuts">너트 박스</button>
-          <button data-o="custom">사용자 지정</button>
+        <h2 data-i18n="object">대상체</h2>
+        <div class="objs" id="objs" role="group" data-i18n-aria="objSel" aria-label="대상체 선택">
+          <button data-o="none" data-i18n="o_none">없음</button>
+          <button data-o="bolt" data-i18n="o_bolt">볼트</button>
+          <button data-o="can" aria-pressed="true" data-i18n="o_can">캔</button>
+          <button data-o="nuts" data-i18n="o_nuts">너트 박스</button>
+          <button data-o="custom" data-i18n="o_custom">사용자 지정</button>
         </div>
         <div class="objrow">
-          <div class="objs" id="shapes" role="group" aria-label="사용자 지정 형상" hidden>
-            <button data-s="cube">육면체</button>
-            <button data-s="sphere">구</button>
+          <div class="objs" id="shapes" role="group" data-i18n-aria="shapeSel" aria-label="사용자 지정 형상" hidden>
+            <button data-s="cube" data-i18n="cube">육면체</button>
+            <button data-s="sphere" data-i18n="sphere">구</button>
           </div>
           <div class="dims" id="dims">
-            <label data-f="cube">가로<input type="number" id="dL" min="1" max="3000" value="200" inputmode="decimal"></label>
-            <label data-f="cube">세로<input type="number" id="dW" min="1" max="3000" value="150" inputmode="decimal"></label>
-            <label data-f="cube">높이<input type="number" id="dH" min="1" max="3000" value="100" inputmode="decimal"></label>
-            <label data-f="sphere">지름<input type="number" id="dD" min="1" max="3000" value="120" inputmode="decimal"></label>
+            <label data-f="cube"><span data-i18n="dimL">가로</span><input type="number" id="dL" min="1" max="3000" value="200" inputmode="decimal"></label>
+            <label data-f="cube"><span data-i18n="dimW">세로</span><input type="number" id="dW" min="1" max="3000" value="150" inputmode="decimal"></label>
+            <label data-f="cube"><span data-i18n="dimH">높이</span><input type="number" id="dH" min="1" max="3000" value="100" inputmode="decimal"></label>
+            <label data-f="sphere"><span data-i18n="dimD">지름</span><input type="number" id="dD" min="1" max="3000" value="120" inputmode="decimal"></label>
           </div>
         </div>
         <p class="objinfo" id="objinfo"></p>
       </section>
       <section class="dk dk-pos probe">
-        <h2>대상체 위치</h2>
+        <h2 data-i18n="objPos">대상체 위치</h2>
         <div class="row"><span><span class="val num" id="pd"></span> <small>mm</small></span>
           <span><small>FoV</small> <span class="fov num" id="pf"></span> <small>mm</small></span></div>
-        <div class="slwrap"><div class="thumbtip num" id="thumbTip"></div><input type="range" id="probe" aria-label="작업 거리"></div>
+        <div class="slwrap"><div class="thumbtip num" id="thumbTip"></div><input type="range" id="probe" data-i18n-aria="workDist" aria-label="작업 거리"></div>
         <div class="row"><small id="pmin"></small><small id="pmax"></small></div>
         <div class="status" id="status"></div>
       </section>
@@ -407,13 +428,13 @@ canvas:active{cursor:grabbing}
   </aside>
 
   <main class="view" id="view">
-    <canvas id="c" aria-label="FoV 3D 뷰"></canvas>
+    <canvas id="c" data-i18n-aria="view3d" aria-label="FoV 3D 뷰"></canvas>
     <div class="labels" id="labels"></div>
     <div class="title3d"><div class="n" id="t3n"></div></div>
     <div class="fovcard" id="fovCard">
       <div class="fovhead">
         <div class="fovtitle" id="fovTitle">작업 거리별 FoV</div>
-        <button class="fovtog" id="fovTog" aria-expanded="true" aria-label="표 접기/펼치기" title="표 접기/펼치기">
+        <button class="fovtog" id="fovTog" aria-expanded="true" data-i18n-aria="tblFold" data-i18n-title="tblFold" aria-label="표 접기/펼치기" title="표 접기/펼치기">
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
@@ -425,68 +446,86 @@ canvas:active{cursor:grabbing}
     <div class="dispwrap">
       <div class="disppop" id="dispPop" hidden>
         <div class="pp-sec">
-          <div class="pp-h">표시</div>
+          <div class="pp-h" data-i18n="display">표시</div>
           <div class="pp-toggles">
-            <label title="눈금자 위 Near·Focus·Far 점과 대상체 마커"><span>거리 마커</span><input type="checkbox" class="sw-in" id="tLabels" checked></label>
-            <label><span>가이드선</span><input type="checkbox" class="sw-in" id="tGuide" checked></label>
-            <label><span>그리드</span><input type="checkbox" class="sw-in" id="tGrid" checked></label>
-            <label><span>눈금자</span><input type="checkbox" class="sw-in" id="tRuler" checked></label>
-            <label title="FoV 볼륨과 Near·Focus·Far 평면 표시"><span>FoV 영역</span><input type="checkbox" class="sw-in" id="tFov" checked></label>
-            <label title="Near·Focus·Far 평면을 한 가지 색으로 표시"><span>FoV 단색</span><input type="checkbox" class="sw-in" id="tFovMono"></label>
-            <label title="모든 모델 비교 시 모델마다 다른 색으로 표시"><span>모델별 색상</span><input type="checkbox" class="sw-in" id="tModelCol"></label>
+            <label data-i18n-title="markersT" title="눈금자 위 Near·Focus·Far 점과 대상체 마커"><span data-i18n="markers">거리 마커</span><input type="checkbox" class="sw-in" id="tLabels" checked></label>
+            <label><span data-i18n="guide">가이드선</span><input type="checkbox" class="sw-in" id="tGuide" checked></label>
+            <label><span data-i18n="grid">그리드</span><input type="checkbox" class="sw-in" id="tGrid" checked></label>
+            <label><span data-i18n="ruler">눈금자</span><input type="checkbox" class="sw-in" id="tRuler" checked></label>
+            <label data-i18n-title="fovAreaT" title="FoV 볼륨과 Near·Focus·Far 평면 표시"><span data-i18n="fovArea">FoV 영역</span><input type="checkbox" class="sw-in" id="tFov" checked></label>
+            <label data-i18n-title="fovMonoT" title="Near·Focus·Far 평면을 한 가지 색으로 표시"><span data-i18n="fovMono">FoV 단색</span><input type="checkbox" class="sw-in" id="tFovMono"></label>
+            <label data-i18n-title="modelColT" title="모든 모델 비교 시 모델마다 다른 색으로 표시"><span data-i18n="modelCol">모델별 색상</span><input type="checkbox" class="sw-in" id="tModelCol"></label>
           </div>
         </div>
         <div class="pp-sec">
-          <div class="pp-h">배경</div>
-          <div class="bgrow" id="bgrow" role="group" aria-label="배경색">
-            <button class="sw auto" data-bg="" aria-pressed="true" title="기본 (라이트/다크 자동)"></button>
-            <button class="sw" data-bg="#ffffff" style="--swc:#ffffff" title="흰색"></button>
-            <button class="sw" data-bg="#eceff3" style="--swc:#eceff3" title="밝은 회색"></button>
-            <button class="sw" data-bg="#3a3f47" style="--swc:#3a3f47" title="어두운 회색"></button>
-            <button class="sw" data-bg="#0b0d10" style="--swc:#0b0d10" title="검정"></button>
-            <input type="color" id="bgPick" value="#dfe5eb" title="직접 선택" aria-label="배경색 직접 선택">
+          <div class="pp-h" data-i18n="bg">배경</div>
+          <div class="bgrow" id="bgrow" role="group" data-i18n-aria="bg" aria-label="배경색">
+            <button class="sw auto" data-bg="" aria-pressed="true" data-i18n-title="bgAuto" title="기본 (라이트/다크 자동)"></button>
+            <button class="sw" data-bg="#ffffff" style="--swc:#ffffff" data-i18n-title="bgWhite" title="흰색"></button>
+            <button class="sw" data-bg="#eceff3" style="--swc:#eceff3" data-i18n-title="bgLight" title="밝은 회색"></button>
+            <button class="sw" data-bg="#3a3f47" style="--swc:#3a3f47" data-i18n-title="bgDark" title="어두운 회색"></button>
+            <button class="sw" data-bg="#0b0d10" style="--swc:#0b0d10" data-i18n-title="bgBlack" title="검정"></button>
+            <input type="color" id="bgPick" value="#dfe5eb" data-i18n-title="bgPick" data-i18n-aria="bgPick" title="직접 선택" aria-label="배경색 직접 선택">
           </div>
         </div>
         <div class="pp-sec">
-          <div class="pp-h">PNG 저장</div>
-          <div class="pp-opt"><span>배경</span>
+          <div class="pp-h" data-i18n="png">PNG 저장</div>
+          <div class="pp-opt"><span data-i18n="bg">배경</span>
             <div class="seg xs" id="pngBg" role="radiogroup" aria-label="PNG 배경">
-              <button role="radio" aria-checked="true" data-v="normal">기본</button>
-              <button role="radio" aria-checked="false" data-v="alpha">투명</button>
+              <button role="radio" aria-checked="true" data-v="normal" data-i18n="pngNormal">기본</button>
+              <button role="radio" aria-checked="false" data-v="alpha" data-i18n="pngAlpha">투명</button>
             </div></div>
-          <div class="pp-opt"><span>범위</span>
+          <div class="pp-opt"><span data-i18n="scope">범위</span>
             <div class="seg xs" id="pngScope" role="radiogroup" aria-label="PNG 범위">
-              <button role="radio" aria-checked="true" data-v="view">뷰어만</button>
-              <button role="radio" aria-checked="false" data-v="all">하단 정보 포함</button>
+              <button role="radio" aria-checked="true" data-v="view" data-i18n="scopeView">뷰어만</button>
+              <button role="radio" aria-checked="false" data-v="all" data-i18n="scopeAll">하단 정보 포함</button>
             </div></div>
-          <button class="pp-save" id="pngBtn">PNG 저장</button>
+          <button class="pp-save" id="pngBtn" data-i18n="png">PNG 저장</button>
         </div>
-        <div class="pp-sec">
+        <div class="pp-sec" id="fsSec">
           <button class="pp-fs" id="fsBtn">
             <svg class="fs-on" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <svg class="fs-off" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3v4H3M17 7h-4V3M13 17v-4h4M3 13h4v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span id="fsLabel">전체화면</span>
+            <span id="fsLabel" data-i18n="fs">전체화면</span>
           </button>
-          <p class="pp-note" id="fsTip" hidden>이 화면에서는 전체화면이 막혀 있어요. Safari 공유 버튼 → <b>홈 화면에 추가</b>로 열면 주소창 없이 전체 화면으로 볼 수 있습니다.</p>
+          <p class="pp-note" id="fsTip" data-i18n-html="fsTip" hidden>이 화면에서는 전체화면이 막혀 있어요. Safari 공유 버튼 → <b>홈 화면에 추가</b>로 열면 주소창 없이 전체 화면으로 볼 수 있습니다.</p>
         </div>
       </div>
-      <button class="dispbtn" id="dispBtn" aria-expanded="false" aria-controls="dispPop" aria-label="표시 설정" title="표시 설정">
+      <button class="dispbtn" id="dispBtn" aria-expanded="false" aria-controls="dispPop" data-i18n-aria="dispT" data-i18n-title="dispT" aria-label="표시 설정" title="표시 설정">
         <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l8 4-8 4-8-4 8-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 10.5l8 4 8-4M2 14l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
       </button>
     </div>
     <div class="viewbar" id="viewbar">
-      <div class="viewmenu" id="viewMenu" role="menu" hidden>
-        <button role="menuitemradio" data-v="home" aria-pressed="true">기본</button>
-        <button role="menuitemradio" data-v="iso">사선</button>
-        <button role="menuitemradio" data-v="front">정면</button>
-        <button role="menuitemradio" data-v="side">측면</button>
-        <button role="menuitemradio" data-v="below">아래</button>
+      <div class="vb-item">
+        <div class="viewmenu" id="viewMenu" role="menu" hidden>
+          <button role="menuitemradio" data-v="home" aria-pressed="true" data-i18n="v_home">기본</button>
+          <button role="menuitemradio" data-v="iso" data-i18n="v_iso">사선</button>
+          <button role="menuitemradio" data-v="front" data-i18n="v_front">정면</button>
+          <button role="menuitemradio" data-v="side" data-i18n="v_side">측면</button>
+          <button role="menuitemradio" data-v="below" data-i18n="v_below">아래</button>
+        </div>
+        <button class="vbtn" id="viewBtn" aria-haspopup="menu" aria-expanded="false" data-i18n-title="viewT" data-i18n-aria="viewT" title="시점 바꾸기" aria-label="시점 바꾸기">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5L10 2.5z M3.5 6.25L10 10l6.5-3.75 M10 10v7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        </button>
       </div>
-      <button class="vbtn" id="viewBtn" aria-haspopup="menu" aria-expanded="false" title="시점 바꾸기">
-        <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5L10 2.5z M3.5 6.25L10 10l6.5-3.75 M10 10v7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        <span id="viewLabel">기본</span>
-        <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 7.5l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
+      <div class="vb-item">
+        <div class="viewmenu" id="dirMenu" role="menu" hidden>
+          <button role="menuitemradio" data-m="top" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="2.5" width="10" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 8.5v8m-3-3l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="dirTop">하향 촬영</span></button>
+          <button role="menuitemradio" data-m="side"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="4" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 10h8m-3-3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="dirSide">수평 촬영</span></button>
+        </div>
+        <button class="vbtn" id="dirBtn" aria-haspopup="menu" aria-expanded="false" data-i18n-title="dir" data-i18n-aria="dir" title="촬영 방향" aria-label="촬영 방향">
+          <svg class="ic-top" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="2.5" width="10" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 8.5v8m-3-3l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="ic-side" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="4" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 10h8m-3-3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="langwrap">
+      <button class="dispbtn langbtn" id="langBtn" aria-haspopup="menu" aria-expanded="false" title="Language" aria-label="Language">KO</button>
+      <div class="langmenu" id="langMenu" role="menu" hidden>
+        <button role="menuitemradio" data-lang="ko" aria-pressed="true">한국어</button>
+        <button role="menuitemradio" data-lang="en">English</button>
+        <button role="menuitemradio" data-lang="ja">日本語</button>
+      </div>
     </div>
   </main>
 </div>
@@ -500,6 +539,73 @@ const MODELS = [
   {id:'350S', kg:2.7,   body:'bar',  size:[435,130,145,70], pts:[['Near',450,291,249],['Focus',650,506,348],['Far',1000,649,574]]},
   {id:'610S', kg:3.4,   body:'bar',  size:[695,130,145,70], pts:[['Near',1000,498,361],['Focus',1200,687,429],['Far',2000,755,699]]},
 ].map(m => ({...m, name:'CoPick3D '+m.id, pts:m.pts.map(([k,d,w,h])=>({k,d,w,h}))}));
+
+
+/* ---------- i18n (ko / en / ja) ---------- */
+const I18N = {
+ko:{refresh:'새로고침',modelSelect:'모델 선택',allModels:'모든 모델',allModelsT:'모든 모델의 FoV 비교',cmpMode:'비교 방식 선택',row:'나란히',overlay:'겹쳐보기',
+ dir:'촬영 방향',dirTop:'하향 촬영',dirSide:'수평 촬영',dirTopT:'카메라가 위에서 아래로 촬영',dirSideT:'카메라가 옆에서 수평으로 촬영',dockT:'하단 메뉴 접기/펼치기',
+ modelInfo:'모델 정보',object:'대상체',objSel:'대상체 선택',o_none:'없음',o_bolt:'볼트',o_can:'캔',o_nuts:'너트 박스',o_custom:'사용자 지정',shapeSel:'사용자 지정 형상',cube:'육면체',sphere:'구',
+ dimL:'가로',dimW:'세로',dimH:'높이',dimD:'지름',objPos:'대상체 위치',workDist:'작업 거리',view3d:'FoV 3D 뷰',
+ fovTitle:'작업 거리별 FoV',fovTitleAll:'모델별 작업 거리 FoV (mm)',tblFold:'표 접기/펼치기',zone:'구간',model:'모델',
+ display:'표시',markers:'거리 마커',markersT:'눈금자 위 Near·Focus·Far 점과 대상체 마커',guide:'가이드선',grid:'그리드',ruler:'눈금자',
+ fovArea:'FoV 영역',fovAreaT:'FoV 볼륨과 Near·Focus·Far 평면 표시',fovMono:'FoV 단색',fovMonoT:'Near·Focus·Far 평면을 한 가지 색으로 표시',modelCol:'모델별 색상',modelColT:'모든 모델 비교 시 모델마다 다른 색으로 표시',
+ bg:'배경',bgAuto:'기본 (라이트/다크 자동)',bgWhite:'흰색',bgLight:'밝은 회색',bgDark:'어두운 회색',bgBlack:'검정',bgPick:'직접 선택',
+ png:'PNG 저장',pngNormal:'기본',pngAlpha:'투명',scope:'범위',scopeView:'뷰어만',scopeAll:'하단 정보 포함',saving:'저장 중…',retry:'잠시 후 다시 시도',saveFail:'저장 실패',
+ fs:'전체화면',fsExit:'전체화면 종료',fsTip:'이 화면에서는 전체화면이 막혀 있어요. Safari 공유 버튼 → <b>홈 화면에 추가</b>로 열면 주소창 없이 전체 화면으로 볼 수 있습니다.',
+ dispT:'표시 설정',viewT:'시점 바꾸기',v_home:'기본',v_iso:'사선',v_front:'정면',v_side:'측면',v_below:'아래',v_free:'자유 시점',
+ noWebGL:'이 브라우저에서는 3D 뷰를 표시할 수 없습니다. WebGL을 켜 주세요.',selectX:'{n} 선택',deselect:'다시 누르면 선택 해제',
+ info_none:'대상체 없이 거리별 FoV만 봅니다.',info_bolt:'M10 × 50 육각 볼트를 눕혀 놓은 상태 · 56 × 20 × 20 mm',info_can:'355 ml 음료 캔을 세워 놓은 상태 · Ø66 × 122 mm',
+ info_nuts:'M10 너트가 쌓인 낮은 트레이 · 300 × 200 × 60 mm, 더미 꼭대기는 테두리 위 15 mm, 너트 약 650개',
+ objFace:'대상체 {f}',faceTop:'윗면',faceFront:'앞면',faceBack:'뒷면',faceBottom:'바닥면',dragMove:'드래그해서 위치 이동',
+ fitIn:'FoV 안에 들어옴',fitOut:'FoV를 벗어남',cover:'화면의 약 {p}%',okSide:'깊이 전체가 작업 범위 안',okTop:'높이 전체가 작업 범위 안',ngSide:'뒷면이 Far보다 멂',ngTop:'바닥면이 Far보다 멂',
+ size:'사이즈',weight:'무게',dimNote:'W × D (커넥터 포함) × H'},
+en:{refresh:'Refresh',modelSelect:'Select model',allModels:'All models',allModelsT:'Compare the FoV of all models',cmpMode:'Comparison layout',row:'Side by side',overlay:'Overlay',
+ dir:'Viewing direction',dirTop:'Top-down',dirSide:'Horizontal',dirTopT:'Camera looks down from above',dirSideT:'Camera looks horizontally from the side',dockT:'Show / hide bottom panel',
+ modelInfo:'Model info',object:'Target object',objSel:'Select object',o_none:'None',o_bolt:'Bolt',o_can:'Can',o_nuts:'Nut box',o_custom:'Custom',shapeSel:'Custom shape',cube:'Box',sphere:'Sphere',
+ dimL:'Width',dimW:'Depth',dimH:'Height',dimD:'Diameter',objPos:'Object position',workDist:'Working distance',view3d:'FoV 3D view',
+ fovTitle:'FoV by working distance',fovTitleAll:'FoV by model (mm)',tblFold:'Collapse / expand table',zone:'Zone',model:'Model',
+ display:'Display',markers:'Distance markers',markersT:'Near·Focus·Far points and object marker on the ruler',guide:'Guide lines',grid:'Grid',ruler:'Ruler',
+ fovArea:'FoV volume',fovAreaT:'Show the FoV volume and the Near·Focus·Far planes',fovMono:'Single-color FoV',fovMonoT:'Draw the Near·Focus·Far planes in one color',modelCol:'Color by model',modelColT:'Use a different color per model when comparing',
+ bg:'Background',bgAuto:'Default (auto light / dark)',bgWhite:'White',bgLight:'Light gray',bgDark:'Dark gray',bgBlack:'Black',bgPick:'Custom color',
+ png:'Save PNG',pngNormal:'Normal',pngAlpha:'Transparent',scope:'Area',scopeView:'Viewer only',scopeAll:'With bottom panel',saving:'Saving…',retry:'Try again shortly',saveFail:'Save failed',
+ fs:'Full screen',fsExit:'Exit full screen',fsTip:'Full screen is blocked here. In Safari, tap Share → <b>Add to Home Screen</b> to open it without the address bar.',
+ dispT:'Display settings',viewT:'Change view',v_home:'Default',v_iso:'Isometric',v_front:'Front',v_side:'Side',v_below:'Bottom',v_free:'Free view',
+ noWebGL:'This browser cannot show the 3D view. Please enable WebGL.',selectX:'Select {n}',deselect:'Click again to deselect',
+ info_none:'FoV only, without a target object.',info_bolt:'M10 × 50 hex bolt lying flat · 56 × 20 × 20 mm',info_can:'355 ml beverage can, standing · Ø66 × 122 mm',
+ info_nuts:'Low tray of M10 nuts · 300 × 200 × 60 mm, heap 15 mm above the rim, approx. 650 nuts',
+ objFace:'Object {f}',faceTop:'top',faceFront:'front',faceBack:'Back',faceBottom:'Bottom',dragMove:'Drag to move',
+ fitIn:'Fits in FoV',fitOut:'Exceeds FoV',cover:'about {p}% of the view',okSide:'Full depth within range',okTop:'Full height within range',ngSide:'Back face beyond Far',ngTop:'Bottom beyond Far',
+ size:'Size',weight:'Weight',dimNote:'W × D (incl. connector) × H'},
+ja:{refresh:'再読み込み',modelSelect:'モデル選択',allModels:'全モデル',allModelsT:'全モデルのFoVを比較',cmpMode:'比較方法',row:'並べて表示',overlay:'重ねて表示',
+ dir:'撮影方向',dirTop:'下向き撮影',dirSide:'水平撮影',dirTopT:'カメラが上から下を撮影',dirSideT:'カメラが横から水平に撮影',dockT:'下部メニューの開閉',
+ modelInfo:'モデル情報',object:'対象物',objSel:'対象物の選択',o_none:'なし',o_bolt:'ボルト',o_can:'缶',o_nuts:'ナットボックス',o_custom:'カスタム',shapeSel:'カスタム形状',cube:'直方体',sphere:'球',
+ dimL:'幅',dimW:'奥行',dimH:'高さ',dimD:'直径',objPos:'対象物の位置',workDist:'作動距離',view3d:'FoV 3Dビュー',
+ fovTitle:'作動距離別 FoV',fovTitleAll:'モデル別 作動距離 FoV (mm)',tblFold:'表の開閉',zone:'区間',model:'モデル',
+ display:'表示',markers:'距離マーカー',markersT:'目盛り上のNear·Focus·Far点と対象物マーカー',guide:'ガイド線',grid:'グリッド',ruler:'目盛り',
+ fovArea:'FoV領域',fovAreaT:'FoVボリュームとNear·Focus·Far平面を表示',fovMono:'FoV単色',fovMonoT:'Near·Focus·Far平面を一色で表示',modelCol:'モデル別カラー',modelColT:'全モデル比較時にモデルごとに色分け',
+ bg:'背景',bgAuto:'標準(ライト/ダーク自動)',bgWhite:'白',bgLight:'明るいグレー',bgDark:'ダークグレー',bgBlack:'黒',bgPick:'カスタムカラー',
+ png:'PNG保存',pngNormal:'標準',pngAlpha:'透明',scope:'範囲',scopeView:'ビューアのみ',scopeAll:'下部情報を含む',saving:'保存中…',retry:'しばらくして再試行',saveFail:'保存に失敗',
+ fs:'全画面',fsExit:'全画面を終了',fsTip:'この画面では全画面表示が制限されています。Safariの共有ボタン →<b>ホーム画面に追加</b>で開くと、アドレスバーなしで表示できます。',
+ dispT:'表示設定',viewT:'視点を変更',v_home:'標準',v_iso:'斜め',v_front:'正面',v_side:'側面',v_below:'下から',v_free:'自由視点',
+ noWebGL:'このブラウザでは3Dビューを表示できません。WebGLを有効にしてください。',selectX:'{n}を選択',deselect:'もう一度押すと選択解除',
+ info_none:'対象物なしでFoVのみ表示します。',info_bolt:'M10 × 50 六角ボルトを寝かせた状態 · 56 × 20 × 20 mm',info_can:'355 ml 飲料缶を立てた状態 · Ø66 × 122 mm',
+ info_nuts:'M10ナットを積んだ浅いトレイ · 300 × 200 × 60 mm、山の頂点は縁から15 mm上、ナット約650個',
+ objFace:'対象物の{f}',faceTop:'上面',faceFront:'前面',faceBack:'背面',faceBottom:'底面',dragMove:'ドラッグで移動',
+ fitIn:'FoV内に収まる',fitOut:'FoVからはみ出す',cover:'画面の約{p}%',okSide:'奥行き全体が作動範囲内',okTop:'高さ全体が作動範囲内',ngSide:'背面がFarより遠い',ngTop:'底面がFarより遠い',
+ size:'サイズ',weight:'重量',dimNote:'W × D(コネクタ含む)× H'}
+};
+let LANG = 'ko';
+function T(k, v){ let t = (I18N[LANG]&&I18N[LANG][k]) ?? I18N.ko[k] ?? k; if (v) for (const x in v) t = t.replace('{'+x+'}', v[x]); return t; }
+function applyStaticI18n(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent = T(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-html]').forEach(el=>el.innerHTML = T(el.dataset.i18nHtml));
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>el.title = T(el.dataset.i18nTitle));
+  document.querySelectorAll('[data-i18n-aria]').forEach(el=>el.setAttribute('aria-label', T(el.dataset.i18nAria)));
+  $('langBtn').textContent = LANG.toUpperCase();
+  document.querySelectorAll('#langMenu button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang===LANG));
+}
 
 const fmt = n => Math.round(n).toLocaleString('ko-KR');
 const $ = id => document.getElementById(id);
@@ -529,7 +635,7 @@ const WORLD_D = 2000; // 가장 먼 작업 거리(610S Far) 기준 고정 스케
 const canvas = $('c'), view = $('view'), labelsEl = $('labels');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, preserveDrawingBuffer:true}); }
-catch(e){ view.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">이 브라우저에서는 3D 뷰를 표시할 수 없습니다. WebGL을 켜 주세요.</p>'); }
+catch(e){ view.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)">'+T('noWebGL')+'</p>'); }
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(38, 1, 1, 30000);
 scene.add(new THREE.AmbientLight(0xffffff, .65));
@@ -753,11 +859,11 @@ function build(){
       if (lay && o!==cur){
         const body = makeBody(o); grp.add(body);
         body.traverse(x=>{ if (x.isMesh) x.userData.id = o.id; }); body.traverse(x=>{ if (x.isMesh) compareMeshes.push(x); });
-        { const it = addLabel(new THREE.Vector3(sgn*lay.off[idx], o.size[1]+60, 0), c, `<strong>${o.id}</strong>`, true); it.row = true; it.el.classList.add('name'); it.el.dataset.id = o.id; it.el.title = `${o.name} 선택`; }
+        { const it = addLabel(new THREE.Vector3(sgn*lay.off[idx], o.size[1]+60, 0), c, `<strong>${o.id}</strong>`, true); it.row = true; it.el.classList.add('name'); it.el.dataset.id = o.id; it.el.title = T('selectX',{n:o.name}); }
       }
     });
     if (lay){ const it = addLabel(new THREE.Vector3(0, cur.size[1]+60, 0), mcol(cur.id), NF ? `<strong>${cur.id}</strong>` : `<i class="fdot" style="background:${mcol(cur.id)}"></i><strong>${cur.id}</strong>`, true);
-      it.row = true; it.el.classList.add('name'); if (!NF) it.el.classList.add('on'); it.el.dataset.id = cur.id; it.el.title = NF ? `${cur.name} 선택` : '다시 누르면 선택 해제'; }
+      it.row = true; it.el.classList.add('name'); if (!NF) it.el.classList.add('on'); it.el.dataset.id = cur.id; it.el.title = NF ? T('selectX',{n:cur.name}) : T('deselect'); }
   }
 
   // probe plane + target object
@@ -926,7 +1032,7 @@ function renderObjInfo(){
   $('shapes').hidden = !custom;
   document.querySelectorAll('#shapes button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.s===objType));
   readDims();
-  $('objinfo').textContent = objType==='none' ? '대상체 없이 거리별 FoV만 봅니다.' : (objType==='cube'||objType==='sphere') ? '' : OBJECTS[objType].info;
+  $('objinfo').textContent = (objType==='cube'||objType==='sphere') ? '' : T('info_'+objType);
   $('dims').classList.toggle('on', custom);
   document.querySelectorAll('#dims label').forEach(l=>l.hidden = l.dataset.f!==objType);
 }
@@ -935,7 +1041,7 @@ let rulerX = -560, rulerDots = [], probeDot = null, tipItem = null, tipPinned = 
 function addDot(vec, color, info){
   const el = document.createElement('button');
   el.className = 'rdot' + (info.kind==='probe' ? ' probe' : '');
-  el.style.setProperty('--dc', color); el.setAttribute('aria-label', info.kind==='probe' ? '대상체 위치' : info.p.k);
+  el.style.setProperty('--dc', color); el.setAttribute('aria-label', info.kind==='probe' ? T('objPos') : info.p.k);
   labelsEl.appendChild(el);
   const item = {vec, el, ruler:true, info}; labelItems.push(item); rulerDots.push(item);
   el.addEventListener('pointerenter', ()=>{ if (!tipPinned) showTip(item); });
@@ -947,7 +1053,7 @@ function addDot(vec, color, info){
 function tipHTML(item){
   if (item.info.kind==='probe'){
     const f = interp(cur, probeD), side = show.mode==='side';
-    return `<b style="color:var(--probe)">대상체 ${side?'앞면':'윗면'}</b><br>Range <span class="num">${fmt(probeD)} mm</span><br>FoV <span class="num">${fmt(f.w)} × ${fmt(f.h)} mm</span><br><small>드래그해서 위치 이동</small>`;
+    return `<b style="color:var(--probe)">${T('objFace',{f:T(side?'faceFront':'faceTop')})}</b><br>Range <span class="num">${fmt(probeD)} mm</span><br>FoV <span class="num">${fmt(f.w)} × ${fmt(f.h)} mm</span><br><small>${T('dragMove')}</small>`;
   }
   const q = item.info.p, col = {Near:'--near',Focus:'--focus',Far:'--far'}[q.k];
   return `<b style="color:var(${col})">${q.k}</b><br>Range <span class="num">${fmt(q.d)} mm</span><br>FoV <span class="num">${fmt(q.w)} × ${fmt(q.h)} mm</span>`;
@@ -1030,11 +1136,11 @@ function updateProbe(){
     back = probeD + o.H; cover = Math.min(100,(o.L*o.W)/(f.w*f.h)*100); faceTxt = `${fmt(o.L)} × ${fmt(o.W)} mm`;
   }
   depthOk = back <= far.d;
-  const okTxt = side ? '깊이 전체가 작업 범위 안' : '높이 전체가 작업 범위 안';
-  const ngTxt = side ? '뒷면이 Far보다 멂' : '바닥면이 Far보다 멂';
+  const okTxt = T(side ? 'okSide' : 'okTop');
+  const ngTxt = T(side ? 'ngSide' : 'ngTop');
   st.innerHTML =
-    `<div><span class="${fits?'ok':'ng'}">${fits?'FoV 안에 들어옴':'FoV를 벗어남'}</span><span>${faceTxt}, 화면의 약 ${cover.toFixed(cover<10?1:0)}%</span></div>`+
-    `<div><span class="${depthOk?'ok':'ng'}">${depthOk?okTxt:ngTxt}</span><span>${side?'뒷면':'바닥면'} ${fmt(back)} mm (Far ${fmt(far.d)})</span></div>`;
+    `<div><span class="${fits?'ok':'ng'}">${T(fits?'fitIn':'fitOut')}</span><span>${faceTxt}, ${T('cover',{p:cover.toFixed(cover<10?1:0)})}</span></div>`+
+    `<div><span class="${depthOk?'ok':'ng'}">${depthOk?okTxt:ngTxt}</span><span>${T(side?'faceBack':'faceBottom')} ${fmt(back)} mm (Far ${fmt(far.d)})</span></div>`;
 }
 
 /* ---------- orbit controls ---------- */
@@ -1127,9 +1233,11 @@ function applyFit(theta, phi){
   orbit.target.copy(f.c); orbit.r = f.r; autoFit = true;
 }
 
+let curPreset = 'home';
+function updateViewBtn(){ const t = `${T('viewT')} · ${T(curPreset ? 'v_'+curPreset : 'v_free')}`; $('viewBtn').title = t; $('viewBtn').setAttribute('aria-label', t); }
 function setPreset(k){
   document.querySelectorAll('#viewMenu button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===k));
-  $('viewLabel').textContent = k ? {home:'기본',iso:'사선',front:'정면',side:'측면',below:'아래'}[k] : '자유 시점';
+  curPreset = k; updateViewBtn();
   if (!k) { anim=null; return; }
   const keepR = orbit.r; frameView(); orbit.r = keepR;   // re-centre after panning
   let [t,p]=PRESETS[k];
@@ -1140,11 +1248,21 @@ function setPreset(k){
   let dt = t - orbit.theta; dt = Math.atan2(Math.sin(dt), Math.cos(dt));
   anim = {t0:performance.now(), fromT:orbit.theta, fromP:orbit.phi, toT:orbit.theta+dt, toP:p};
 }
-function closeViewMenu(){ $('viewMenu').hidden = true; $('viewBtn').setAttribute('aria-expanded', false); }
+function closeViewMenu(){ ['viewMenu','dirMenu','langMenu'].forEach(id=>$(id).hidden = true); ['viewBtn','dirBtn','langBtn'].forEach(id=>$(id).setAttribute('aria-expanded', false)); }
+function toggleMenu(menu, btn){ const open = $(menu).hidden; closeViewMenu(); $(menu).hidden = !open; $(btn).setAttribute('aria-expanded', open); }
 $('viewbar').addEventListener('click', e=>{ const b=e.target.closest('button'); if (!b) return; e.stopPropagation();
-  if (b.id==='viewBtn'){ const open = $('viewMenu').hidden; $('viewMenu').hidden = !open; b.setAttribute('aria-expanded', open); return; }
+  if (b.id==='viewBtn') return toggleMenu('viewMenu','viewBtn');
+  if (b.id==='dirBtn') return toggleMenu('dirMenu','dirBtn');
+  if (b.dataset.m){ closeViewMenu(); setMode(b.dataset.m); return; }
   setPreset(b.dataset.v); closeViewMenu(); });
-document.addEventListener('click', e=>{ if (!$('viewMenu').hidden && !e.target.closest('.viewbar')) closeViewMenu(); });
+$('langBtn').addEventListener('click', e=>{ e.stopPropagation(); toggleMenu('langMenu','langBtn'); });
+$('langMenu').addEventListener('click', e=>{ const b=e.target.closest('button'); if (!b) return; e.stopPropagation(); closeViewMenu(); setLang(b.dataset.lang); });
+document.addEventListener('click', e=>{ if (!e.target.closest('.viewbar') && !e.target.closest('.langwrap')) closeViewMenu(); });
+function setLang(l){
+  if (!I18N[l]) return; LANG = l; track('change_language', {lang:l});
+  applyStaticI18n(); updateViewBtn(); syncModeUI(); renderPanel(); renderObjInfo(); build();
+  const fsOn = $('fsBtn').classList.contains('on'); $('fsLabel').textContent = T(fsOn ? 'fsExit' : 'fs');
+}
 
 /* ---------- render loop ---------- */
 const tmp = new THREE.Vector3();
@@ -1183,18 +1301,18 @@ new ResizeObserver(resize).observe(view);
 function renderPanel(){
   const m=cur, [W,H,Hm,D]=m.size, P=m.pts, near=P[0], far=P[P.length-1];
   $('models').innerHTML = MODELS.map(x=>`<button role="radio" aria-checked="${!show.compare && x===m}" data-id="${x.id}">${x.id}</button>`).join('')
-    + `<button role="radio" aria-checked="${show.compare}" data-all="1" title="모든 모델의 FoV 비교">모든 모델</button>`
-    + `<button class="segmore" data-more="1" aria-haspopup="menu" aria-expanded="${!$('allMenu').hidden}" aria-label="비교 방식 선택" title="나란히 / 겹쳐보기"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-  $('bodyCap').innerHTML = `<div class="mname">${m.name}</div><dl><dt>사이즈</dt><dd class="num">${fmt(W)} × ${fmt(H)} <small>(${fmt(Hm)})</small> × ${fmt(D)} <small>mm</small></dd><dt>무게</dt><dd class="num">${m.kg!=null ? m.kg.toFixed(1) : '–'} <small>kg</small></dd></dl><div class="unit">W × D (커넥터 포함) × H</div>`;
+    + `<button role="radio" aria-checked="${show.compare}" data-all="1" title="${T('allModelsT')}">${T('allModels')}</button>`
+    + `<button class="segmore" data-more="1" aria-haspopup="menu" aria-expanded="${!$('allMenu').hidden}" aria-label="${T('cmpMode')}" title="${T('row')} / ${T('overlay')}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  $('bodyCap').innerHTML = `<div class="mname">${m.name}</div><dl><dt>${T('size')}</dt><dd class="num">${fmt(W)} × ${fmt(H)} <small>(${fmt(Hm)})</small> × ${fmt(D)} <small>mm</small></dd><dt>${T('weight')}</dt><dd class="num">${m.kg!=null ? m.kg.toFixed(1) : '–'} <small>kg</small></dd></dl><div class="unit">${T('dimNote')}</div>`;
   const colv = {Near:'--near',Focus:'--focus',Far:'--far'};
   if (show.compare){   // every model side by side; click a row to focus that model
-    $('fovTitle').textContent = '모델별 작업 거리 FoV (mm)';
-    $('specHead').innerHTML = `<tr><th>모델</th><th class="r">Near <span class="hsub">(Range · FoV)</span></th><th class="r">Focus <span class="hsub">(Range · FoV)</span></th><th class="r">Far <span class="hsub">(Range · FoV)</span></th></tr>`;
+    $('fovTitle').textContent = T('fovTitleAll');
+    $('specHead').innerHTML = `<tr><th>${T('model')}</th><th class="r">Near <span class="hsub">(Range · FoV)</span></th><th class="r">Focus <span class="hsub">(Range · FoV)</span></th><th class="r">Far <span class="hsub">(Range · FoV)</span></th></tr>`;
     const cell = q => `<td class="r"><span class="num">${fmt(q.d)}</span> <span class="sub">· ${fmt(q.w)}×${fmt(q.h)}</span></td>`;
     $('specBody').innerHTML = MODELS.map(x=>`<tr class="mrow ${x===m && !show.noFocus?'on':''}" data-id="${x.id}"><td class="mid">${x.id}</td>${x.pts.map(cell).join('')}</tr>`).join('');
   } else {
-    $('fovTitle').textContent = '작업 거리별 FoV';
-    $('specHead').innerHTML = `<tr><th>구간</th><th class="r">Range</th><th class="r">W × H</th></tr>`;
+    $('fovTitle').textContent = T('fovTitle');
+    $('specHead').innerHTML = `<tr><th>${T('zone')}</th><th class="r">Range</th><th class="r">W × H</th></tr>`;
     $('specBody').innerHTML = P.map(p=>`<tr><td class="pk" style="color:var(${colv[p.k]})">${p.k}</td>
     <td class="r"><span class="num">${fmt(p.d)}</span></td>
     <td class="r"><span class="num">${fmt(p.w)} × ${fmt(p.h)}</span></td></tr>`).join('');
@@ -1226,11 +1344,17 @@ $('models').addEventListener('click', e=>{ const b=e.target.closest('button'); i
   if (show.compare){ cur = MODELS.find(x=>x.id===b.dataset.id); probeD = cur.pts[1].d; setCompare(false); }
   else select(b.dataset.id);
 });
-$('modeSeg').addEventListener('click', e=>{ const b=e.target.closest('button'); if (!b || b.dataset.m===show.mode) return;
-  show.mode = b.dataset.m; track('change_view_direction', {direction: show.mode==='side'?'horizontal':'downward'});
-  document.querySelectorAll('#modeSeg button').forEach(x=>x.setAttribute('aria-checked', x===b));
-  build(); frameView(); setPreset('home');
-});
+function syncModeUI(){
+  document.querySelectorAll('#modeSeg button').forEach(x=>x.setAttribute('aria-checked', x.dataset.m===show.mode));
+  document.querySelectorAll('#dirMenu button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.m===show.mode));
+  $('dirBtn').classList.toggle('side', show.mode==='side');
+  const t = `${T('dir')} · ${T(show.mode==='side'?'dirSide':'dirTop')}`; $('dirBtn').title = t; $('dirBtn').setAttribute('aria-label', t);
+}
+function setMode(m){ if (m===show.mode) return;
+  show.mode = m; track('change_view_direction', {direction: m==='side'?'horizontal':'downward'});
+  syncModeUI(); build(); frameView(); setPreset('home');
+}
+$('modeSeg').addEventListener('click', e=>{ const b=e.target.closest('button'); if (b) setMode(b.dataset.m); });
 $('fovTog').addEventListener('click', ()=>{
   const open = $('fovTog').getAttribute('aria-expanded')!=='true';
   $('fovTog').setAttribute('aria-expanded', open); $('fovCard').classList.toggle('folded', !open);
@@ -1303,7 +1427,7 @@ function track(name, params){ try { if (typeof window.gtag==='function') window.
     btn.addEventListener('click', ()=>{ $('fsTip').hidden = !$('fsTip').hidden; });
     return;
   }
-  const sync = () => { const on = !!cur(); btn.classList.toggle('on', on); $('fsLabel').textContent = on ? '전체화면 종료' : '전체화면'; };
+  const sync = () => { const on = !!cur(); btn.classList.toggle('on', on); $('fsLabel').textContent = T(on ? 'fsExit' : 'fs'); };
   btn.addEventListener('click', () => {
     try { if (cur()) exit.call(d); else { const r = req.call(el); if (r && r.catch) r.catch(()=>{}); track('fullscreen', {}); } } catch(e){}
   });
@@ -1425,17 +1549,17 @@ const pngOpt = {bg:'normal', scope:'view'};
   $(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked', x===b)); }));
 async function runExport(){
   const btn = $('pngBtn'); if (!renderer || btn.disabled) return;
-  btn.disabled = true; btn.textContent = '저장 중…';
+  btn.disabled = true; btn.textContent = T('saving');
   const transparent = pngOpt.bg==='alpha', withDock = pngOpt.scope==='all';
   let msg = null;
   try { await exportPNG(transparent, withDock); track('export_png', {transparent, scope: pngOpt.scope, model: cur.id}); }
   catch(e){
     const code = e && e.code;
-    msg = code==='declined' ? null : code==='rate_limited' ? '잠시 후 다시 시도' : '저장 실패';
+    msg = code==='declined' ? null : code==='rate_limited' ? T('retry') : T('saveFail');
     if (!code) console.error(e);
   }
-  btn.textContent = msg || 'PNG 저장';
-  setTimeout(()=>{ btn.textContent = 'PNG 저장'; btn.disabled = false; }, msg ? 1800 : 0);
+  btn.textContent = msg || T('png');
+  setTimeout(()=>{ btn.textContent = T('png'); btn.disabled = false; }, msg ? 1800 : 0);
 }
 $('pngBtn').addEventListener('click', runExport);
 
@@ -1457,10 +1581,11 @@ $('dockToggle').addEventListener('click', ()=>{
    ?embed=1      homepage mode: no top bar / bottom panel, just the 3D viewer + FoV table ---------- */
 (function(){
   const qs = new URLSearchParams(location.search);
+  const ql = (qs.get('lang')||'').toLowerCase(); if (I18N[ql]) LANG = ql;
   const qm = (qs.get('model')||'').trim().toUpperCase();
   const m = MODELS.find(x=>x.id===qm); if (m){ cur = m; probeD = m.pts[1].d; }
   if ((qs.get('dir')||'').toLowerCase()==='side'){ show.mode = 'side';
-    document.querySelectorAll('#modeSeg button').forEach(x=>x.setAttribute('aria-checked', x.dataset.m==='side')); }
+  }
   if (qs.has('embed') && qs.get('embed')!=='0'){
     document.documentElement.classList.add('embed'); track('embed_view', {model:cur.id});
     // narrow or short frame (mobile): start with the FoV table folded so the 3D stays visible
@@ -1468,6 +1593,9 @@ $('dockToggle').addEventListener('click', ()=>{
   }
 })();
 
+// language button: in the top bar on the full page; inside the viewer when embedded (top bar hidden)
+if (!document.documentElement.classList.contains('embed')) document.querySelector('.tright').appendChild(document.querySelector('.langwrap'));
+applyStaticI18n(); updateViewBtn(); syncModeUI();
 renderPanel(); renderObjInfo(); build(); frameView(); resize();
 if (canFit()) applyFit(orbit.theta, orbit.phi);
 requestAnimationFrame(frame);
