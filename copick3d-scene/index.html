@@ -66,6 +66,7 @@ input[type=color]{width:32px;height:26px;border:1px solid var(--line2);border-ra
 .jog button:active{background:var(--txt);color:#fff}
 .readout{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;background:var(--chip);border-radius:8px;padding:7px 9px;color:#3a414b;line-height:1.55;margin-top:8px}
 .objlist{display:flex;flex-direction:column;gap:3px;margin:6px 0 4px}
+.objlist .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .objlist div{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;cursor:pointer;border:1px solid transparent}
 .objlist div:hover{background:var(--chip)}
 .objlist div.on{background:var(--acc-soft);border-color:#f2c3b4}
@@ -208,6 +209,45 @@ aside>.sec{flex:none}
 .scalemenu button:hover{background:var(--chip)}
 .scalemenu button.on{color:var(--blue)}
 .prow input[type=number],.row input[type=number]{flex:none;width:58px !important}
+.hmenu{position:relative}
+.hbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12.5px}
+.hbtn .hk{color:var(--muted);font-weight:600}
+.hbtn b{font-weight:700}
+.hbtn:hover{border-color:#b9bfc7}
+.caret{display:inline-block;width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:2px}
+.menu{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:70;min-width:260px;background:#fff;border:1px solid var(--line2);border-radius:12px;box-shadow:0 12px 36px rgba(20,25,35,.18);padding:6px}
+.menu.show{display:block}
+.menu.wide{min-width:360px}
+.menu .mh{font-size:11px;font-weight:700;color:var(--muted);padding:8px 10px 4px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--txt)}
+.menu button small{display:block;font-weight:500;color:var(--muted);font-size:11px;margin-top:1px}
+.menu button:hover{background:var(--chip)}
+.menu button.on{color:var(--blue)}
+.menu .mgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px}
+#addMenuTop{left:auto;right:0}
+.ogrp{margin:4px 0 10px}
+.ogh{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--sub);padding:4px 0;position:relative}
+.ogh em{font-style:normal;color:var(--muted);font-weight:600}
+.oadd{margin-left:auto;width:24px;height:24px;border:1px solid var(--line2);background:#fff;border-radius:7px;cursor:pointer;font-weight:700;color:var(--sub);line-height:1}
+.oadd:hover{border-color:#b9bfc7;color:var(--txt)}
+.menu.om{left:auto;right:0;top:28px;min-width:200px}
+.menu.om.wide{min-width:300px}
+.olist{display:flex;flex-direction:column;gap:3px}
+.orow{display:flex;align-items:center;gap:8px;height:34px;padding:0 4px 0 8px;border-radius:7px;cursor:pointer;border:1px solid transparent;background:#fff}
+.orow:hover{background:var(--chip)}
+.orow.sel{background:var(--acc-soft);border-color:#f2c3b4}
+.orow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orow .tag{font-size:11px;color:var(--muted);white-space:nowrap}
+.orow .more{border:0;background:transparent;width:26px;height:22px;border-radius:6px;cursor:pointer;font-weight:800;font-size:15px;line-height:1;color:var(--sub);visibility:hidden}
+.orow:hover .more,.orow.sel .more{visibility:visible}
+.orow .more:hover{background:rgba(0,0,0,.07);color:var(--txt)}
+.olist .none,.objlist .none{font-size:11.5px;color:var(--muted);padding:6px 2px}
+.sec>h2 .sub{font-weight:600;color:var(--sub);font-size:11.5px;margin-left:8px}
+.empty{display:none;flex-direction:column;align-items:flex-start;gap:6px;font-size:12px;color:var(--sub);padding:8px 0}
+.empty.show{display:flex}
+.objlist div{background:#fff}
+.toast button{margin-left:10px;border:0;background:#fff;color:var(--txt);border-radius:6px;padding:3px 8px;font-weight:700;font-size:12px;cursor:pointer}
+.toast.act{pointer-events:auto}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js","three-bvh-csg":"https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.16/build/index.module.js"}}
@@ -217,37 +257,86 @@ aside>.sec{flex:none}
 <div id="app">
 <header>
   <h1>CoPick3D 장면 구성기<small>Robot Vision Scene</small></h1>
-  <div class="scen" id="scenarios">
-    <button data-s="hand">핸드아이</button>
-    <button data-s="handGrip">핸드아이 + 그리퍼</button>
-    <button data-s="bird">버드아이 (프레임)</button>
-    <button data-s="calHand">캘리브레이션 · 핸드아이</button>
-    <button data-s="calBird">캘리브레이션 · 버드아이</button>
+  <div class="hmenu">
+    <button class="hbtn" id="presetBtn" aria-haspopup="true"><span class="hk">프리셋</span><b id="presetLabel">핸드아이</b><span class="caret"></span></button>
+    <div class="menu" id="presetMenu">
+      <div class="mh">장면 프리셋 — 지금 장면을 바꿔요</div>
+      <button data-preset="empty">빈 공간<small>로봇·카메라 없이 처음부터 구성</small></button>
+      <button data-preset="hand">핸드아이<small>로봇 손목 카메라 + 빈 피킹</small></button>
+      <button data-preset="handGrip">핸드아이 + 그리퍼<small>손목 카메라와 2지 그리퍼</small></button>
+      <button data-preset="bird">버드아이<small>프레임 고정 카메라 + 로봇 피킹</small></button>
+      <button data-preset="calHand">캘리브레이션 · 핸드아이<small>테이블 위 보드를 여러 자세로 촬영</small></button>
+      <button data-preset="calBird">캘리브레이션 · 버드아이<small>로봇이 든 보드를 고정 카메라로 촬영</small></button>
+    </div>
+  </div>
+  <div class="hmenu">
+    <button class="btn pri" id="addTop" aria-haspopup="true">＋ 추가<span class="caret"></span></button>
+    <div class="menu wide" id="addMenuTop">
+      <div class="mh">로봇</div>
+      <div class="mgrid"><button data-add="robot:ur5e">UR5e 협동로봇</button><button data-add="robot:ind">산업용 로봇</button></div>
+      <div class="mh">3D 카메라 (CoPick3D)</div>
+      <div class="mgrid"><button data-add="cam:frame">버드아이 (프레임)</button><button data-add="cam:hand">핸드아이 (선택한 로봇)</button></div>
+      <div class="mh">설비</div>
+      <div class="mgrid"><button data-add="obj:worktable">작업 테이블</button><button data-add="obj:conveyor">컨베이어</button><button data-add="obj:pallet">팔레트</button></div>
+      <div class="mh">촬영 대상 · 소품</div>
+      <div class="mgrid"><button data-add="obj:bin">빈(Bin)</button><button data-add="obj:box">박스</button><button data-add="obj:can">캔</button>
+        <button data-add="obj:bolt">볼트</button><button data-add="obj:nut">너트</button><button data-add="obj:gear">기어</button>
+        <button data-add="obj:bracket">브래킷</button><button data-add="obj:board">캘리 보드</button><button data-add="obj:specimen">시편</button>
+        <button data-add="obj:cylinder">원기둥</button><button data-add="obj:sphere">원형(구)</button><button data-add="obj:soccer">축구공</button>
+        <button data-add="obj:tray">부품 트레이</button></div>
+    </div>
   </div>
   <div class="hsp"></div>
 </header>
 
 <aside id="panel">
-  <!-- 01 CAMERA -->
-  <section class="sec" data-sec="cam">
-    <h2><span class="n">01</span>3D 카메라 (CoPick3D)</h2>
+  <!-- 01 SCENE -->
+  <section class="sec" data-sec="scene">
+    <h2><span class="n">01</span>장면 구성</h2>
     <div class="body">
+      <div class="ogrp"><div class="ogh">로봇<em id="cntRobot"></em><button class="oadd" data-omenu="omRobot" title="로봇 추가">＋</button>
+        <div class="menu om" id="omRobot"><button data-add="robot:ur5e">UR5e 협동로봇</button><button data-add="robot:ind">산업용 로봇</button></div></div>
+        <div class="olist" id="olRobots"></div></div>
+      <div class="ogrp"><div class="ogh">3D 카메라<em id="cntCam"></em><button class="oadd" data-omenu="omCam" title="카메라 추가">＋</button>
+        <div class="menu om" id="omCam"><button data-add="cam:frame">버드아이 (프레임)</button><button data-add="cam:hand">핸드아이 (선택한 로봇)</button></div></div>
+        <div class="olist" id="olCams"></div></div>
+      <div class="ogrp"><div class="ogh">대상 · 소품<em id="cntObj"></em><button class="oadd" data-omenu="omObj" title="대상 추가">＋</button>
+        <div class="menu om wide" id="omObj"><div class="mgrid"><button data-add="obj:worktable">작업 테이블</button><button data-add="obj:conveyor">컨베이어</button><button data-add="obj:pallet">팔레트</button>
+        <button data-add="obj:bin">빈(Bin)</button><button data-add="obj:box">박스</button><button data-add="obj:can">캔</button>
+        <button data-add="obj:bolt">볼트</button><button data-add="obj:nut">너트</button><button data-add="obj:gear">기어</button>
+        <button data-add="obj:bracket">브래킷</button><button data-add="obj:board">캘리 보드</button><button data-add="obj:specimen">시편</button>
+        <button data-add="obj:cylinder">원기둥</button><button data-add="obj:sphere">원형(구)</button><button data-add="obj:soccer">축구공</button>
+        <button data-add="obj:tray">부품 트레이</button></div></div></div>
+        <div class="objlist" id="objList"></div></div>
+    </div>
+  </section>
+
+  <!-- 02 CAMERA -->
+  <section class="sec" data-sec="cam">
+    <h2><span class="n">02</span>3D 카메라<span class="sub" id="camTitle"></span></h2>
+    <div class="body">
+      <div class="empty" id="camEmpty">카메라가 없어요.<button class="btn sm" data-add="cam:frame">＋ 버드아이 카메라</button><button class="btn sm" data-add="cam:hand">＋ 핸드아이 카메라</button></div>
+      <div id="camBody">
       <div class="prow"><label>카메라</label><select class="grow" id="modelSel"></select></div>
       <div class="prow"><label>장착 위치</label><select class="grow" id="mountSel">
         <option value="hand">핸드아이</option><option value="frame">버드아이</option><option value="none">카메라 숨김</option></select></div>
+      <div class="prow" id="rowCamRobot"><label>장착 로봇</label><select class="grow" id="camRobotSel"></select></div>
       <div class="prow click" id="rowHand" data-pop="pc-hand"><label>장착 오프셋</label><span class="val" id="sumHand"></span><span class="ibtn" aria-hidden="true"></span></div>
       <div class="prow click" id="rowFrame" data-pop="pc-frame"><label>버드아이 좌표</label><span class="val" id="sumFrame"></span><span class="ibtn" aria-hidden="true"></span></div>
       <div class="prow" id="rowRoll"><label title="카메라를 렌즈 중심축(광축)을 기준으로 돌립니다">광축 회전 <i class="q" title="카메라를 렌즈가 바라보는 축을 중심으로 돌려요. 바라보는 곳은 그대로, 카메라 몸체 방향과 촬영 이미지가 회전해요.">?</i></label>
         <div class="seg grow" id="rollSeg"><button data-v="0">0°</button><button data-v="90">90°</button><button data-v="180">180°</button><button data-v="270">270°</button></div></div>
       <div class="prow"><label>FoV 표시</label><select class="grow" id="fovStyleSel"><option value="volume">볼륨</option><option value="planes">구간면</option><option value="lines">라인</option><option value="off">끄기</option></select><button class="ibtn" data-pop="pc-fov" title="FoV 상세 · 표시 옵션"></button></div>
       <div class="prow"><label>프로젝터 빛</label><label class="sw"><input type="checkbox" id="projOn"><span></span></label><span class="val" id="sumProj"></span><button class="ibtn" data-pop="pc-proj" title="프로젝터 빛 세기"></button></div>
+      </div>
     </div>
   </section>
 
   <!-- 02 ROBOT -->
   <section class="sec" data-sec="robot">
-    <h2><span class="n">02</span>로봇</h2>
+    <h2><span class="n">03</span>로봇<span class="sub" id="robotSecTitle"></span></h2>
     <div class="body">
+      <div class="empty" id="robotEmpty">로봇이 없어요.<button class="btn sm" data-add="robot:ur5e">＋ UR5e 협동로봇</button><button class="btn sm" data-add="robot:ind">＋ 산업용 로봇</button></div>
+      <div id="robotBodyUI">
       <div class="prow"><label>로봇 모델</label><select class="grow" id="robotSel"><option value="ur5e">UR5e (협동로봇)</option><option value="ind">산업용 로봇</option></select></div>
       <div class="grp">
         <div class="grp-h">관절 각도 · <span id="robotTitle"></span><small id="jointsHint">각 축을 하나씩 직접 돌려요 (°)</small></div>
@@ -263,26 +352,11 @@ aside>.sec{flex:none}
         <div class="warn" id="ikWarn"></div>
         <div class="row"><button class="btn sm grow" id="btnTcpDrag">TCP 드래그 (IK)</button><button class="btn sm grow" id="btnAim">대상 위로 카메라 조준</button></div>
       </div>
-      <div class="prow"><label>엔드 이펙터</label><select class="grow" id="eeSel"><option value="none">없음 (플랜지)</option><option value="grip">2지 그리퍼</option><option value="vac">진공 흡착</option><option value="board">캘리 보드</option></select><button class="ibtn" id="gripBtn" data-pop="pc-grip" title="그리퍼 열림"></button></div>
+      <div class="prow"><label>엔드 이펙터</label><select class="grow" id="eeSel"><option value="none">없음 (플랜지)</option><option value="grip">2지 그리퍼</option><option value="vac">진공 흡착 (소형)</option><option value="vacL">대형 진공 흡착 (앞유리용)</option><option value="board">캘리 보드</option></select><button class="ibtn" id="gripBtn" data-pop="pc-grip" title="그리퍼 열림"></button></div>
       <div class="prow"><label id="capLabel">관절 캡 색상</label><div class="seg" id="capPreset"><button data-v="#9aa3ad">그레이</button></div><label class="chip" title="사용자 지정 색상"><input type="color" id="capColor">사용자 지정</label></div>
       <div class="prow click" data-pop="pc-robotbase"><label>로봇 위치</label><span class="val" id="sumRobot"></span><span class="ibtn" aria-hidden="true"></span></div>
       <div class="prow"><label>로봇 표시</label><label class="sw"><input type="checkbox" id="robotShow"><span></span></label></div>
-    </div>
-  </section>
-
-  <!-- 03 OBJECTS -->
-  <section class="sec" data-sec="obj">
-    <h2><span class="n">03</span>촬영 대상 · 소품</h2>
-    <div class="body">
-
-      <div class="objlist" id="objList"></div>
-      <hr class="objsep">
-      <div class="addwrap"><button class="btn sm addbtn" id="addBtn" aria-haspopup="true">＋ 대상 추가<span class="caret"></span></button>
-        <div class="addmenu" id="addGrid"><button data-t="bin">빈(Bin)</button><button data-t="box">박스</button><button data-t="can">캔</button>
-        <button data-t="bolt">볼트</button><button data-t="nut">너트</button><button data-t="gear">기어</button>
-        <button data-t="bracket">브래킷</button><button data-t="board">캘리 보드</button><button data-t="pallet">팔레트</button>
-        <button data-t="conveyor">컨베이어</button><button data-t="tray">부품 트레이</button><button data-t="cylinder">원기둥</button>
-        <button data-t="specimen">시편</button><button data-t="sphere">원형(구)</button><button data-t="soccer">축구공</button></div></div>
+      </div>
     </div>
   </section>
 
@@ -400,9 +474,10 @@ aside>.sec{flex:none}
     <div class="xyz">
       <div><label>X</label><input type="number" id="rbX" step="10"></div>
       <div><label>Y</label><input type="number" id="rbY" step="10"></div>
+      <div><label>높이 Z</label><input type="number" id="rbZ" step="10"></div>
       <div><label>회전 (°)</label><input type="number" id="rbYaw" step="5"></div>
     </div>
-    <p class="hint">뷰에서 로봇을 클릭하면 바닥 위에서 바로 옮기거나 돌릴 수 있어요.</p>
+    <p class="hint">높이 Z는 작업 테이블 위에 올릴 때 테이블 높이를 넣어요. 뷰에서 로봇을 클릭해 바로 옮길 수도 있어요.</p>
   </div>
   <div class="popc" id="pc-obj" data-title="대상 설정"><div id="objProps"></div></div>
 </div>
@@ -429,6 +504,7 @@ aside>.sec{flex:none}
 </main>
 </div>
 <div id="ctxMenu" role="menu">
+  <button data-act="open">설정 열기</button>
   <button data-act="dup">복제<span class="k">Ctrl+D</span></button>
   <button data-act="aim">카메라 조준</button>
   <button data-act="drop">바닥에 내려놓기</button>
@@ -483,21 +559,34 @@ let JOINTS = UR_JOINTS, POSE_PRESETS = UR_PRESETS;
 /* ============================================================ state */
 const DEFAULT_STATE = () => ({
   scenario:'hand',
-  model:'250S',
-  mount:'hand',
-  hand:{offX:0, offY:95, offZ:25, tilt:0, roll:0},
-  frame:{x:500, y:0, h:560, w:1000, d:800, fh:760, tilt:0, yaw:0, show:true, cx:0, cy:0},
-  robotPose:{x:0, y:0, yaw:0},
-  fov:{style:'volume', op:0.35, near:true, focus:true, far:true, ray:true, proj:true, projOp:0.65, projSide:'left', stripes:28},
-  q:[0,-80,110,-120,-90,90],
-  ee:'none', gripOpen:40, capColor:'#9aa3ad', indBody:'#e3e6ea', robot:'ur5e', robotShow:true,
+  robots:[], cameras:[], activeRobot:null, activeCam:null,
+  capColor:'#9aa3ad', indBody:'#e3e6ea',
   objects:[],
   ghost:{show:false, n:36, tilt:22, pattern:'checker', layout:'cross', op:0.3},
-  view:{shadowOp:0.18, bg:'light', grid:true, table:true, axes:false, labels:true, shadow:true, pip:true, fov:35, proj:'persp'},
+  view:{shadowOp:0.18, bg:'studio', grid:true, table:false, axes:false, labels:false, shadow:true, pip:true, fov:35, proj:'persp'},
   exp:{size:'screen', scale:2, transparent:false, pip:false, gizmo:true},
   jog:{frame:'base', step:5},
 });
-let S = DEFAULT_STATE();
+const defaultHand = () => ({offX:0, offY:95, offZ:25, tilt:0, roll:0});
+const defaultFrame = () => ({x:500, y:0, h:560, w:1000, d:800, fh:760, tilt:0, yaw:0, show:true, cx:0, cy:0});
+const defaultFov = () => ({style:'off', op:0.35, near:true, focus:true, far:true, ray:true, proj:true, projOp:0.65, projSide:'left', stripes:28});
+const ROBOT_FALLBACK = {q:[0, 0, 0, 0, 0, 0], ee:'none', gripOpen:40, type:'ur5e', pose:{x:0, y:0, z:0, yaw:0}, show:true};
+const CAM_FALLBACK = {model:'250S', mount:'none', robotId:null, hand:defaultHand(), frame:defaultFrame(), fov:defaultFov()};
+// the editing panels read S.q / S.model / … : these forward to the active robot / camera
+function installProxies(st){
+  const rmap = {q:'q', ee:'ee', gripOpen:'gripOpen', robot:'type', robotPose:'pose', robotShow:'show'};
+  for (const [k, f] of Object.entries(rmap)) Object.defineProperty(st, k, {configurable:true, enumerable:false,
+    get(){ const d = st.robots.find(r => r.id === st.activeRobot); return d ? d[f] : ROBOT_FALLBACK[f]; },
+    set(v){ const d = st.robots.find(r => r.id === st.activeRobot); if (d) d[f] = v; }});
+  const cmap = {model:'model', mount:'mount', hand:'hand', frame:'frame', fov:'fov'};
+  for (const [k, f] of Object.entries(cmap)) Object.defineProperty(st, k, {configurable:true, enumerable:false,
+    get(){ const d = st.cameras.find(c => c.id === st.activeCam); return d ? d[f] : CAM_FALLBACK[f]; },
+    set(v){ const d = st.cameras.find(c => c.id === st.activeCam); if (d) d[f] = v; }});
+  return st;
+}
+let S = installProxies(DEFAULT_STATE());
+const nextRobotId = () => Math.max(0, ...S.robots.map(r => r.id)) + 1;
+const nextCamId = () => Math.max(0, ...S.cameras.map(c => c.id)) + 1;
 let nextId = 1;
 
 /* ============================================================ renderer / scene */
@@ -543,22 +632,67 @@ world.add(shadowPlane);
 const tableGroup = new THREE.Group(); world.add(tableGroup);
 const tableMat = new THREE.MeshStandardMaterial({color:0xd9dde2, roughness:0.85, metalness:0.0});
 const tableEdgeMat = new THREE.MeshStandardMaterial({color:0xb7bdc5, roughness:0.5, metalness:0.5});
-(function buildTable(){
-  const top = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 0.04), tableMat);
-  top.position.set(0.45, 0, -0.02); top.receiveShadow = false; tableGroup.add(top);
-  const edge = new THREE.Mesh(new THREE.BoxGeometry(2.21, 1.51, 0.012), tableEdgeMat);
-  edge.position.set(0.45, 0, -0.046); tableGroup.add(edge);
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.72), tableEdgeMat);
-    leg.position.set(0.45 + sx * 1.02, sy * 0.68, -0.41); leg.castShadow = true; tableGroup.add(leg);
-  }
-})();
+const LOGO_SRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABkAAAAEGCAYAAAA9qllYAAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAGQKADAAQAAAABAAABBgAAAABUwoB5AABAAElEQVR4Ae3dB7wsZXk/8HMuvVlApCgBUcCu0Whs0diCGBtIrLG3xFhiS9O/wWjUWBDB3kvsXRFjBTX2GqwUFRWkCRakwz3/3yMHLpd77r3n7Ly7O7v7fT+f5+49szPv+7zf2dmdnXdmdm5OIUCAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAwIQIzE9IntIcUGBhYWH7LHr9xJ6JPRZjxzxeLbFDYtvEFonNE5skzl2McxYff5fHExO/vNzj8fn/j+fn5y/Ko0JgHYG87t6eifdb54nBJ+ye19sp61v8vJ33/myev936nh9k+sLcwk9fePKxNzhobm71IMtbhgABAgQIECBAgAABAgQIECBAgACB8QoYABmvf9PWc9B5u1R468RtE7dI3DhxjcQwyvmp9PuJ7ya+k/jfxNE5CL2QR2XGBfJafFcIHtCQYde8tk5eX33nX33v/ec2mf/g+p4fePrFCwdscdqxHxp4eQsSIECAAAECBAgQIECAAAECBAgQIDA2AQMgY6Pv3nAOMq9KLX+euFtiv8TNEzVtXOX0NPzZxGcSn84B61+MKxHtjldg1AMgB+V1/y87731cXnN1pVOzkqtA/nfLk4/9i2YVqogAAQIECBAgQIAAAQIECBAgQIAAgZEJGAAZGXWbhhYHPeqAbN1e6MDE1dvUPJRavppa60qA9+bA9HpvXzSUllU6VoFRD4BUZ8/baa8nzq9adWjrjl80d+Ettjn5p99sXa/6CBAgQIAAAQIECBAgQIAAAQIECBAYrsA4rxYYbs+mrPYcUN4tcVC6dULiqMTjE30e/Eh6c7dKvDxxUnL/bOJBic3qCYVAa4Hfr/7tm+fmFn7but5NFzZ9Wus61UeAAAECBAgQIECAAAECBAgQIECAwPAFDIAM37hTCxkwuH3io6nkhMS/J3ZLTFqp19mdEu9I/Dz9eXZip0nrhHz7LXD100//w8LC3GvbZzl/4DnbX3sSt7v2FGokQIAAAQIECBAgQIAAAQIECBAgMEECBkB6uLIyODCf2D/xjaT3+cQ9E9Oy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AAECBAgQIECAAAECBAgQIECAAAECnQRm6SB7J6hRLpyBkJukveck7pWY5nX0m/TvRYnDMvBxdh4VAgQIECBAgAABAgQIECBAgAABAgQIECDQRGCaD643ARpnJRkIuX7af1riwYktxplL47aPT32vSLw5Ax+/b1y36ggQIECAAAECBAgQIECAAAECBAgQIECAwFRfXTA1qzcDIfUD6Y9ajD0ntGMLyftTicMSR2Tgo/5WCBAgQIAAAQIECBAgQIAAAQIECBAgQIDAUARcATIU1uFUmoGQWl93SjwosX/iqom+l28nwXcl3pNBj1/2PVn5ESBAgAABAgQIECBAgAABAgQIECBAgMB0CBgAmdD1mMGQzZL6XRP3TOyX2D3Rh3Jhkvhq4pOJ92XQ49g+JCUHAgQIECBAgAABAgQIECBAgAABAgQIEJgtAQMgU7K+MyByvXTlLxO3XYw98jiKcl4a+V7ifxOfSXw+gx5+0DwQCgECBAgQIECAAAECBAgQIECAAAECBAiMT8AAyPjsh9pyBkR2TAM3TtwocYPEtRZjtzzW1SMrKfV7HaclTkzUbazqR8y/uxg/zoDHxfm/QoAAAQIECBAgQIAAAQIECBAgQIAAAQIEeiNgAKQ3q2I0iSz+jkj9dsjVEjsktk1skdg8sUni3MU4Z/Hxd3k8KYMcF+RRIUCAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECgpcD/B0XuSL6ksCz2AAAAAElFTkSuQmCC';
+let LOGO_TEX = null; const logoWaiters = [];
+(function(){ const img = new Image(); img.onload = () => {
+  const c = document.createElement('canvas'); c.width = 1600; c.height = 262; c.getContext('2d').drawImage(img, 0, 0);
+  LOGO_TEX = new THREE.CanvasTexture(c); LOGO_TEX.colorSpace = THREE.SRGBColorSpace; LOGO_TEX.anisotropy = 8;
+  logoWaiters.splice(0).forEach(f => f()); dirty = true;
+}; img.src = LOGO_SRC; })();
+// work table: top surface at z = H, centred on the group origin
+function makeWorkTable(W, D, H){
+  const g = new THREE.Group(), topT = 0.04;
+  const hc = document.createElement('canvas'); hc.width = hc.height = 64; const hx = hc.getContext('2d');
+  hx.fillStyle = '#2a2c30'; hx.fillRect(0, 0, 64, 64); hx.fillStyle = '#16171a'; hx.beginPath(); hx.arc(32, 32, 6, 0, Math.PI * 2); hx.fill();
+  const htex = new THREE.CanvasTexture(hc); htex.colorSpace = THREE.SRGBColorSpace; htex.wrapS = htex.wrapT = THREE.RepeatWrapping; htex.repeat.set(W / 0.025, D / 0.025); htex.anisotropy = 8;
+  const topMat = new THREE.MeshStandardMaterial({color:0xffffff, map:htex, roughness:0.75, metalness:0.05});
+  const sideMat = new THREE.MeshStandardMaterial({color:0x4a4e55, roughness:0.6, metalness:0.15});
+  const trimMat = new THREE.MeshStandardMaterial({color:0x8d939b, roughness:0.4, metalness:0.6});
+  const top = new THREE.Mesh(new THREE.BoxGeometry(W, D, topT), topMat);
+  top.position.set(0, 0, H - topT / 2); top.castShadow = true; top.receiveShadow = true; g.add(top);
+  const inset = 0.03, bodyH = Math.max(0.05, H - topT - 0.06);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(W - inset * 2, D - inset * 2, bodyH), sideMat);
+  body.position.set(0, 0, H - topT - bodyH / 2); body.castShadow = true; g.add(body);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(W - inset * 2 + 0.004, D - inset * 2 + 0.004, 0.012), trimMat);
+  trim.position.set(0, 0, H - topT - 0.006); g.add(trim);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.05, W - 0.12), Math.max(0.05, D - 0.12), 0.06), new THREE.MeshStandardMaterial({color:0x1d1f22, roughness:0.8}));
+  plinth.position.set(0, 0, 0.03); g.add(plinth);
+  const addLogos = () => {
+    const mat = new THREE.MeshBasicMaterial({map: LOGO_TEX, transparent: true, depthWrite: false, toneMapped: false});
+    const lw = Math.min(0.62, W * 0.4), lw2 = Math.min(lw * 0.8, D * 0.5), z = H - topT - 0.065 - lw * 262 / 1600 / 2;
+    const faces = [[0, -(D / 2 - inset) - 0.001, Math.PI / 2, 0, lw], [0, (D / 2 - inset) + 0.001, Math.PI / 2, Math.PI, lw],
+                   [W / 2 - inset + 0.001, 0, Math.PI / 2, Math.PI / 2, lw2], [-W / 2 + inset - 0.001, 0, Math.PI / 2, -Math.PI / 2, lw2]];
+    if (H < 0.2) return;
+    for (const [x, y, rx, rz, w] of faces) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 262 / 1600), mat);
+      m.position.set(x, y, z); m.rotation.set(rx, 0, 0); m.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), rz); g.add(m);
+    }
+    dirty = true;
+  };
+  if (LOGO_TEX) addLogos(); else logoWaiters.push(addLogos);
+  return g;
+}
+{ const t = makeWorkTable(2.2, 1.5, 0.75); t.position.set(0.45, 0, -0.75); tableGroup.add(t); t.traverse(o => { o.receiveShadow = false; }); }
+renderer.localClippingEnabled = true;
+const TABLE_CLIP = [new THREE.Plane(new THREE.Vector3(1, 0, 0), 0.65), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1.55),
+                    new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.75), new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.75)];
+function applyShadowClip(on){
+  // ShadowMaterial has no clipping support, so the sun-shadow catcher is shrunk to the table top instead
+  if (on) { shadowPlane.scale.set(2.2 / 8, 1.5 / 8, 1); shadowPlane.position.x = 0.45; } else { shadowPlane.scale.set(1, 1, 1); shadowPlane.position.x = 0; }
+  const mats = []; try { mats.push(CS.plane.material); } catch (e) {}
+  for (const m of mats) { const want = on ? TABLE_CLIP : null; if (m.clippingPlanes !== want) { m.clippingPlanes = want; m.needsUpdate = true; } }
+}
 let grid = null;
 function buildGrid(c1, c2){
   if (grid) { world.remove(grid); grid.geometry.dispose(); }
-  grid = new THREE.GridHelper(4, 40, c1, c2);
-  grid.rotation.x = Math.PI / 2; grid.position.set(0.4, 0, 0.0008);
-  grid.material.transparent = true; grid.material.opacity = 0.75; grid.material.depthWrite = false;
+  // on the work table the grid covers just the table top, otherwise a 4 m floor grid
+  const onTable = S.view.table, W = onTable ? 2.2 : 4, D = onTable ? 1.5 : 4, step = 0.1;
+  const pos = [], col = [], ca = new THREE.Color(c1), cb = new THREE.Color(c2);
+  for (let x = -W / 2; x <= W / 2 + 1e-6; x += step) { const c = Math.abs(x) < 1e-6 ? ca : cb; pos.push(x, -D / 2, 0, x, D / 2, 0); col.push(c.r, c.g, c.b, c.r, c.g, c.b); }
+  for (let y = -D / 2; y <= D / 2 + 1e-6; y += step) { const c = Math.abs(y) < 1e-6 ? ca : cb; pos.push(-W / 2, y, 0, W / 2, y, 0); col.push(c.r, c.g, c.b, c.r, c.g, c.b); }
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  grid = new THREE.LineSegments(gg, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: onTable ? 0.35 : 0.75, depthWrite: false}));
+  grid.position.set(onTable ? 0.45 : 0.4, 0, 0.0008);
   world.add(grid);
 }
 
@@ -649,11 +783,8 @@ function linkMesh(name){
   }
   return g;
 }
-const robotRoot = new THREE.Group(); world.add(robotRoot);
-const tool0 = new THREE.Group();
-const baseAxes = triad(0.14, 0.003); robotRoot.add(baseAxes);
-const tcpAxes = triad(0.07); tool0.add(tcpAxes);
-const tcpLabel = makeLabel('TCP', {size:0.8}); tool0.add(tcpLabel);
+// pointers to the active robot's scene objects (see activateRobot)
+let robotRoot = new THREE.Group(), tool0 = new THREE.Group(), baseAxes = new THREE.Group(), tcpAxes = new THREE.Group(), tcpLabel = new THREE.Group(), eeGroup = new THREE.Group();
 const indMats = {
   body: satin(0xeceef0, 0.34),
   hub: satin(0xd5d9de, 0.4),
@@ -812,7 +943,7 @@ function hs220Def(){
   const names = ['J1 (S)', 'J2 (H)', 'J3 (V)', 'J4 (R2)', 'J5 (B)', 'J6 (R1)'], lims = [180, 155, 180, 360, 128, 360];
   return {
     id:'ind', name:'산업용 로봇', flip:false, caps:false,
-    base: new THREE.Matrix4().makeTranslation(-1.05, 0, 0),
+    base: new THREE.Matrix4(),
     baseMesh: () => dataMesh(hsData, 'base', {body: m.base, dark: m.dark}),
     joints: rows.map((r, i) => ({n: names[i], M: mdh(...r), xyz:[0, 0, 0], rpy:[0, 0, 0], axis:[0, 0, 1], lim: lims[i], build: () => dataMesh(hsData, 'l' + (i + 1), {body: m.body, dark: m.dark})})),
     tool: new THREE.Matrix4(),
@@ -838,11 +969,16 @@ Object.entries(ROBOTS).forEach(([k, v]) => { v.id = k; });
 let R = ROBOTS.ur5e, jointObjs = [], robotBody = null;
 let _O = [], _B = new THREE.Matrix4(), _T = new THREE.Matrix4(), AXES = [], LIMS = [], SEEDS = [];
 const _rz = new THREE.Matrix4(), _av = new THREE.Vector3();
-function baseMatrix(){
-  const p = S.robotPose || {x:0, y:0, yaw:0};
-  return new THREE.Matrix4().makeTranslation(p.x / 1000, p.y / 1000, 0).multiply(new THREE.Matrix4().makeRotationZ((p.yaw || 0) * D2R)).multiply(R.base);
+const RI = new Map();   // robot id -> runtime instance
+const hasRobot = () => S.activeRobot != null && RI.has(S.activeRobot);
+const robotData = (id = S.activeRobot) => S.robots.find(r => r.id === id);
+function baseMatrixOf(d, def){
+  const p = d.pose || {x:0, y:0, z:0, yaw:0};
+  return new THREE.Matrix4().makeTranslation(p.x / 1000, p.y / 1000, (p.z || 0) / 1000).multiply(new THREE.Matrix4().makeRotationZ((p.yaw || 0) * D2R)).multiply(def.base);
 }
+function baseMatrix(){ const d = robotData(); return d ? baseMatrixOf(d, R) : new THREE.Matrix4(); }
 function updateRobotBase(){
+  if (!hasRobot()) return;
   if (typeof updateSummaries === 'function' && $('sumRobot')) updateSummaries();
   const B = baseMatrix();
   robotBody.matrix.copy(B); robotBody.matrixWorldNeedsUpdate = true;
@@ -850,37 +986,74 @@ function updateRobotBase(){
   scene.updateMatrixWorld(true);
   updatePov(); updateTcpReadout(); dirty = true;
 }
-function setRobot(id){
-  if (id === 'indL') id = 'ind';
-  R = ROBOTS[id] || ROBOTS.ur5e;
-  S.robot = R.id;
-  if (robotBody) { robotRoot.remove(robotBody); disposeTree(robotBody); }
-  if (tool0.parent) tool0.parent.remove(tool0);
-  robotBody = new THREE.Group(); robotBody.matrixAutoUpdate = false; robotBody.matrix.copy(baseMatrix()); robotRoot.add(robotBody);
-  robotBody.add(R.baseMesh());
-  jointObjs = [];
-  let parent = robotBody;
-  for (const j of R.joints) {
+function createRobotInst(d){
+  if (d.type === 'indL') d.type = 'ind';
+  const def = ROBOTS[d.type] || ROBOTS.ur5e; d.type = def.id;
+  if (!d.pose) d.pose = {x:0, y:0, z:0, yaw:0};
+  if (!Array.isArray(d.q) || d.q.length !== 6) d.q = def.home.slice();
+  const root = new THREE.Group(); root.userData.robotId = d.id; world.add(root);
+  const body = new THREE.Group(); body.matrixAutoUpdate = false; body.matrix.copy(baseMatrixOf(d, def)); root.add(body);
+  body.add(def.baseMesh());
+  const joints = [];
+  let parent = body;
+  for (const j of def.joints) {
     const o = new THREE.Group();
     if (j.M) { o.matrixAutoUpdate = false; o.matrix.copy(j.M); } else { o.position.set(...j.xyz); o.rotation.set(j.rpy[0], j.rpy[1], j.rpy[2], 'ZYX'); }
     parent.add(o);
     const r = new THREE.Group(); r.userData.axis = new THREE.Vector3(...j.axis); o.add(r); r.add(j.build());
-    jointObjs.push(r); parent = r;
+    joints.push(r); parent = r;
   }
-  tool0.matrixAutoUpdate = false; tool0.matrix.copy(R.tool);
-  parent.add(tool0);
-  robotBody.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
-  JOINTS = R.joints; POSE_PRESETS = R.presets; SEEDS = R.seeds;
-  _O = R.joints.map(j => { if (j.M) return j.M.clone(); const m = new THREE.Matrix4(); m.makeRotationFromEuler(new THREE.Euler(j.rpy[0], j.rpy[1], j.rpy[2], 'ZYX')); m.setPosition(...j.xyz); return m; });
-  AXES = R.joints.map(j => new THREE.Vector3(...j.axis));
-  LIMS = R.joints.map(j => j.lim * D2R);
-  _B.copy(baseMatrix()); _T.copy(R.tool);
-  baseAxes.position.setFromMatrixPosition(_B); baseAxes.quaternion.setFromRotationMatrix(_B);
-  indMats.body.color.set(S.indBody); hsMats.body.color.set(S.indBody);
-  robotMats.URBlue.color.set(S.capColor);
-  robotRoot.visible = S.robotShow;
+  const tool = new THREE.Group(); tool.matrixAutoUpdate = false; tool.matrix.copy(def.tool); parent.add(tool);
+  const ee = new THREE.Group(); tool.add(ee);
+  const tA = triad(0.07); tool.add(tA); tA.visible = S.view.axes;
+  const tL = makeLabel('TCP', {size:0.8}); tool.add(tL);
+  const bA = triad(0.14, 0.003); root.add(bA); bA.visible = S.view.axes;
+  body.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  const B = baseMatrixOf(d, def);
+  bA.position.setFromMatrixPosition(B); bA.quaternion.setFromRotationMatrix(B);
+  const inst = {id:d.id, data:d, R:def, root, body, jointObjs:joints, tool0:tool, eeGroup:ee, tcpAxes:tA, tcpLabel:tL, baseAxes:bA,
+    O: def.joints.map(j => { if (j.M) return j.M.clone(); const m = new THREE.Matrix4(); m.makeRotationFromEuler(new THREE.Euler(j.rpy[0], j.rpy[1], j.rpy[2], 'ZYX')); m.setPosition(...j.xyz); return m; }),
+    B, T: def.tool.clone(), AXES: def.joints.map(j => new THREE.Vector3(...j.axis)), LIMS: def.joints.map(j => j.lim * D2R)};
+  joints.forEach((r, i) => r.quaternion.setFromAxisAngle(r.userData.axis, d.q[i] * D2R));
+  RI.set(d.id, inst);
+  return inst;
 }
-function setJointRot(i, deg){ jointObjs[i].quaternion.setFromAxisAngle(jointObjs[i].userData.axis, deg * D2R); }
+function disposeRobotInst(id){ const r = RI.get(id); if (!r) return; world.remove(r.root); disposeTree(r.root); RI.delete(id); }
+function activateRobot(id, {ui = true} = {}){
+  const inst = id != null ? RI.get(id) : null;
+  if (!inst) {
+    S.activeRobot = null; jointObjs = []; robotBody = null;
+    robotRoot = new THREE.Group(); tool0 = new THREE.Group(); eeGroup = new THREE.Group(); tcpAxes = new THREE.Group(); tcpLabel = new THREE.Group(); baseAxes = new THREE.Group();
+  } else {
+    S.activeRobot = id;
+    R = inst.R; jointObjs = inst.jointObjs; robotBody = inst.body; robotRoot = inst.root; tool0 = inst.tool0; eeGroup = inst.eeGroup;
+    tcpAxes = inst.tcpAxes; tcpLabel = inst.tcpLabel; baseAxes = inst.baseAxes;
+    _O = inst.O; _B = inst.B; _T = inst.T; AXES = inst.AXES; LIMS = inst.LIMS;
+    SEEDS = R.seeds; JOINTS = R.joints; POSE_PRESETS = R.presets;
+  }
+  if (ui) { buildJointUI(); updateJointUI(); updateTcpReadout(); syncUI(); renderOutliner(); }
+}
+// change the model of the active robot (cameras on its wrist are rebuilt on the new flange)
+function setRobot(type){
+  const d = robotData(); if (!d) return;
+  d.type = type === 'indL' ? 'ind' : type;
+  const mounted = S.cameras.filter(c => c.mount === 'hand' && c.robotId === d.id).map(c => c.id);
+  disposeRobotInst(d.id); createRobotInst(d); activateRobot(d.id, {ui:false});
+  applyRobotVisible(); buildEE();
+  const ac = S.activeCam;
+  mounted.forEach(id => { activateCam(id, {ui:false}); buildCamera(); });
+  activateCam(ac, {ui:false});
+}
+function applyRobotVisible(){
+  if (!hasRobot()) return;
+  const v = S.robotShow !== false;
+  if (robotBody && robotBody.children[0]) robotBody.children[0].visible = v;
+  // each joint group holds its link mesh first, then the next joint (or tool0)
+  jointObjs.forEach(j => { if (j.children[0] && j.children[0] !== tool0) j.children[0].visible = v; });
+  eeGroup.visible = v;
+  dirty = true;
+}
+function setJointRot(i, deg){ if (!jointObjs[i]) return; jointObjs[i].quaternion.setFromAxisAngle(jointObjs[i].userData.axis, deg * D2R); }
 
 // kinematics in robot frame
 function fk(q, out = new THREE.Matrix4()){
@@ -945,7 +1118,8 @@ function ikMulti(Mt, prefer){
   return best;
 }
 function applyQ(q){
-  if (selected === 'camera' && S.mount === 'hand' && camRig && !tc.dragging) setTimeout(() => { if (selected === 'camera') { proxyFromCamera(); dirty = true; } }, 0);
+  if (!hasRobot()) return;
+  if (selKind() === 'camera' && S.mount === 'hand' && camRig && !tc.dragging) setTimeout(() => { if (selKind() === 'camera') { proxyFromCamera(); dirty = true; } }, 0);
   S.q = q.map(v => Math.round(v * 100) / 100);
   for (let i = 0; i < 6; i++) setJointRot(i, S.q[i]);
   robotRoot.updateMatrixWorld(true);
@@ -953,14 +1127,16 @@ function applyQ(q){
 }
 function tcpOffset(){
   const m = new THREE.Matrix4();
-  if (S.ee === 'grip') m.makeTranslation(0, 0, 0.152);
+  if (S.ee === 'grip') m.makeTranslation(0, 0, 0.232);
+  else if (S.ee === 'vacL') m.makeTranslation(0, 0, 0.6);
   else if (S.ee === 'vac') m.makeTranslation(0, 0, 0.158);
   else if (S.ee === 'board') m.makeTranslation(0, 0, 0.043);
   return m;
 }
-function tcpWorld(){ return fk(S.q.map(v => v * D2R)).multiply(tcpOffset()); }
+function tcpWorld(){ if (!hasRobot()) return new THREE.Matrix4(); return fk(S.q.map(v => v * D2R)).multiply(tcpOffset()); }
 const ikWarn = msg => { $('ikWarn').textContent = msg || ''; };
 function moveTcpTo(Mtcp, {prefer = S.q, silent = false} = {}){
+  if (!hasRobot()) return false;
   const Mt = Mtcp.clone().multiply(tcpOffset().invert());
   const r = ikMulti(Mt, prefer);
   applyQ(r.q);
@@ -968,6 +1144,7 @@ function moveTcpTo(Mtcp, {prefer = S.q, silent = false} = {}){
   return r.ok;
 }
 function moveTool0To(Mt, prefer){
+  if (!hasRobot()) return false;
   const r = ikMulti(Mt, prefer);
   applyQ(r.q);
   ikWarn(r.ok ? '' : '도달할 수 없는 위치예요 — 가장 가까운 자세로 이동했어요.');
@@ -975,7 +1152,6 @@ function moveTool0To(Mt, prefer){
 }
 
 /* ============================================================ end effectors */
-const eeGroup = new THREE.Group(); tool0.add(eeGroup);
 const M = {
   alu:   new THREE.MeshStandardMaterial({color:0xc6cbd1, metalness:0.75, roughness:0.32}),
   dark:  new THREE.MeshStandardMaterial({color:0x2c3036, metalness:0.3, roughness:0.55}),
@@ -983,29 +1159,95 @@ const M = {
   steel: new THREE.MeshStandardMaterial({color:0xb9bec5, metalness:0.85, roughness:0.33}),
   rubber:new THREE.MeshStandardMaterial({color:0x3a3d42, metalness:0.0, roughness:0.85}),
   acc:   new THREE.MeshStandardMaterial({color:0xe2542b, metalness:0.2, roughness:0.5}),
+  gblack:new THREE.MeshStandardMaterial({color:0x1e2024, metalness:0.35, roughness:0.42}),
+  pin:   new THREE.MeshStandardMaterial({color:0x8e949c, metalness:0.9, roughness:0.28}),
+  blade: new THREE.MeshStandardMaterial({color:0xd4d8dd, metalness:0.8, roughness:0.26}),
+  cupDS: new THREE.MeshStandardMaterial({color:0x34373c, metalness:0.0, roughness:0.8, side:THREE.DoubleSide}),
 };
 Object.values(M).forEach(m => m.userData.shared = true);
 function rbox(w, l, h, r, mat){
   const g = roundedBoxGeo(w, l, h, r); return new THREE.Mesh(g, mat);
 }
+// 2-finger parallel-link gripper (round drive body, black housing, parallelogram links, steel blade fingers)
+function buildGripper2F(g){
+  const fl = cylZ(0.038, 0.038, 0.01, 48, M.gblack); fl.position.z = 0.005; g.add(fl);
+  const body = cylZ(0.041, 0.041, 0.05, 56, M.gblack); body.position.z = 0.01 + 0.025; g.add(body);
+  for (const z of [0.022, 0.05]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0412, 0.0016, 8, 56), M.dark); r.position.z = z; g.add(r); }
+  for (let i = 0; i < 4; i++) { // clamp lugs around the drive body
+    const a = i * Math.PI / 2 + Math.PI / 4, lug = rbox(0.014, 0.01, 0.034, 0.002, M.gblack);
+    lug.position.set(Math.cos(a) * 0.043, Math.sin(a) * 0.043, 0.036); lug.rotation.z = a; g.add(lug);
+    const sc = cylZ(0.0028, 0.0028, 0.003, 12, M.pin); sc.rotation.x = Math.PI / 2; sc.rotation.z = a + Math.PI / 2; sc.position.set(Math.cos(a) * 0.0485, Math.sin(a) * 0.0485, 0.036); g.add(sc);
+  }
+  const housing = rbox(0.074, 0.05, 0.07, 0.007, M.gblack); housing.position.z = 0.06 + 0.035; g.add(housing);
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.0745, 0.0505, 0.0012), M.dark); seam.position.z = 0.068; g.add(seam);
+  const op = S.gripOpen / 1000, L = 0.05, piv = 0.036, pz = 0.118;
+  for (const s of [-1, 1]) {
+    const ear = rbox(0.012, 0.044, 0.03, 0.003, M.gblack); ear.position.set(s * 0.036, 0, 0.112); g.add(ear);
+    const fx = op / 2 + 0.011, dx = fx - piv, dz = Math.sqrt(Math.max(1e-6, L * L - dx * dx));
+    const ang = Math.atan2(dx, dz);
+    for (const off of [0, 0.02]) for (const y of [-0.018, 0.018]) {
+      const link = rbox(0.012, 0.008, L + 0.012, 0.004, M.gblack);
+      link.position.set(s * (piv + dx / 2), y, pz + off + dz / 2); link.rotation.y = s * ang; g.add(link);
+    }
+    for (const off of [0, 0.02]) for (const [x, z] of [[piv, pz + off], [fx, pz + off + dz]]) {
+      const pinR = cylZ(0.0035, 0.0035, 0.048, 16, M.steel); pinR.rotation.x = Math.PI / 2; pinR.position.set(s * x, 0, z); g.add(pinR);
+      for (const y of [-0.0245, 0.0245]) { const cap = cylZ(0.0058, 0.0058, 0.004, 20, M.pin); cap.rotation.x = Math.PI / 2; cap.position.set(s * x, y, z); g.add(cap); }
+    }
+    const carZ = pz + dz;
+    const car = rbox(0.016, 0.034, 0.034, 0.003, M.gblack); car.position.set(s * fx, 0, carZ + 0.012); g.add(car);
+    // steel blade finger with a chamfered tip
+    const sh = new THREE.Shape(); const fw = 0.026, fh = 0.05;
+    sh.moveTo(-fw / 2, 0); sh.lineTo(fw / 2, 0); sh.lineTo(fw / 2, fh - 0.012); sh.lineTo(fw / 2 - 0.009, fh); sh.lineTo(-fw / 2, fh); sh.lineTo(-fw / 2, 0);
+    const bg = new THREE.ExtrudeGeometry(sh, {depth: 0.006, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2});
+    bg.translate(0, 0, -0.003); bg.rotateX(Math.PI / 2); bg.rotateZ(Math.PI / 2);
+    const blade = new THREE.Mesh(bg, M.blade); blade.scale.set(1, s, 1); blade.position.set(s * (op / 2 + 0.003), 0, carZ + 0.024);
+    // blade local: shape x -> y, shape y -> z (depth along x)
+    g.add(blade);
+    for (const z of [carZ + 0.03, carZ + 0.042]) { const b = cylZ(0.0026, 0.0026, 0.004, 12, M.pin); b.rotation.y = Math.PI / 2; b.position.set(s * (op / 2 + 0.0075), 0, z); g.add(b); }
+  }
+}
+// large vacuum gripper for an industrial robot, sized for a car windshield (~1.2 m x 0.8 m cup spread)
+function buildVacuumLarge(g){
+  const ad = cylZ(0.08, 0.08, 0.02, 56, M.alu); ad.position.z = 0.01; g.add(ad);
+  const col = cylZ(0.068, 0.068, 0.18, 56, M.alu); col.position.z = 0.02 + 0.09; g.add(col);
+  const hole = cylZ(0.022, 0.022, 0.004, 28, M.black); hole.rotation.x = Math.PI / 2; hole.position.set(0, -0.067, 0.11); g.add(hole);
+  const hub = cylZ(0.12, 0.12, 0.05, 64, M.dark); hub.position.z = 0.2 + 0.025; g.add(hub);
+  const hubTop = cylZ(0.1, 0.12, 0.012, 64, M.dark); hubTop.position.z = 0.206; g.add(hubTop);
+  const port = cylZ(0.024, 0.024, 0.07, 28, M.dark); port.rotation.x = Math.PI / 2; port.position.set(0.04, 0.13, 0.225); g.add(port);
+  const portIn = cylZ(0.017, 0.017, 0.072, 24, M.black); portIn.rotation.x = Math.PI / 2; portIn.position.copy(port.position); g.add(portIn);
+  // A-frame gussets standing on the long bars
+  const gs = new THREE.Shape();
+  gs.moveTo(-0.09, 0); gs.lineTo(0.09, 0); gs.lineTo(0.27, 0.12); gs.lineTo(-0.27, 0.12); gs.lineTo(-0.09, 0);
+  for (const sx of [-1, 1]) { const h = new THREE.Path(); const p = [[0.04, 0.03], [0.11, 0.03], [0.19, 0.1], [0.08, 0.1]].map(([x, y]) => [sx * x, y]); h.moveTo(...p[0]); p.slice(1).forEach(q => h.lineTo(...q)); h.lineTo(...p[0]); gs.holes.push(h); }
+  const gg = new THREE.ExtrudeGeometry(gs, {depth: 0.016, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 4});
+  gg.translate(0, 0, -0.008); gg.rotateX(Math.PI / 2);
+  for (const y of [-0.1, 0.1]) { const m = new THREE.Mesh(gg, M.dark); m.position.set(0, y, 0.25); g.add(m); }
+  // aluminium frame: two long bars (x) + one cross bar (y) underneath
+  const BZ = 0.37, bh = 0.06;
+  for (const y of [-0.1, 0.1]) { const b = rbox(1.2, 0.05, bh, 0.004, M.alu); b.position.set(0, y, BZ + bh / 2); g.add(b); }
+  const cb = rbox(0.06, 0.82, 0.05, 0.004, M.alu); cb.position.set(0, 0, BZ + bh + 0.025); g.add(cb);
+  const plate = rbox(0.3, 0.26, 0.012, 0.003, M.alu); plate.position.set(0, 0, BZ - 0.006); g.add(plate);
+  // suction cups on spring plungers, all mouths on one plane
+  const mouthZ = 0.6, cupH = 0.06;
+  const prof = [[0.016, 0], [0.02, 0.006], [0.04, 0.016], [0.032, 0.026], [0.05, 0.04], [0.06, cupH - 0.004], [0.061, cupH]].map(([r, z]) => new THREE.Vector2(r, z));
+  const cupG = new THREE.LatheGeometry(prof, 48); cupG.rotateX(Math.PI / 2);
+  const cups = [[-0.58, -0.1, BZ + bh], [0.58, -0.1, BZ + bh], [-0.58, 0.1, BZ + bh], [0.58, 0.1, BZ + bh], [0, -0.38, BZ + bh + 0.05], [0, 0.38, BZ + bh + 0.05]];
+  for (const [x, y, zb] of cups) {
+    const nut = cylZ(0.017, 0.017, 0.012, 6, M.steel); nut.position.set(x, y, (y === 0.38 || y === -0.38 ? BZ + bh : BZ) - 0.006); g.add(nut);
+    const top = mouthZ - cupH, len = top - zb;
+    const rod = cylZ(0.009, 0.009, len, 20, M.steel); rod.position.set(x, y, zb + len / 2); g.add(rod);
+    const collar = cylZ(0.016, 0.016, Math.min(0.03, len * 0.45), 24, M.dark); collar.position.set(x, y, zb + Math.min(0.03, len * 0.45) / 2); g.add(collar);
+    const spring = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, len * 0.4, 20, 1, true), M.pin); spring.rotation.x = Math.PI / 2; spring.position.set(x, y, zb + len * 0.62); g.add(spring);
+    const cup = new THREE.Mesh(cupG, M.cupDS); cup.position.set(x, y, top); g.add(cup);
+  }
+}
 function buildEE(){
+  if (!hasRobot()) return;
   eeGroup.children.slice().forEach(c => { eeGroup.remove(c); disposeTree(c); });
   const g = new THREE.Group();
-  if (S.ee === 'grip') {
-    const ad = cylZ(0.0315, 0.0315, 0.012, 40, M.alu); ad.position.z = 0.006; g.add(ad);
-    const body = rbox(0.104, 0.064, 0.085, 0.008, M.dark); body.position.z = 0.012 + 0.0425; g.add(body);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.106, 0.066, 0.006), M.acc); stripe.position.z = 0.03; g.add(stripe);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.01), M.alu); rail.position.z = 0.102; g.add(rail);
-    const op = S.gripOpen / 1000;
-    for (const s of [-1, 1]) {
-      const f = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.026, 0.02), M.alu); base.position.z = 0.112; f.add(base);
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.022, 0.048), M.alu); fin.position.set(-s * 0.004, 0, 0.142); f.add(fin);
-      const pad = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.02, 0.03), M.rubber); pad.position.set(-s * 0.0105, 0, 0.15); f.add(pad);
-      f.position.x = s * (op / 2 + 0.012);
-      g.add(f);
-    }
-  } else if (S.ee === 'vac') {
+  if (S.ee === 'grip') buildGripper2F(g);
+  else if (S.ee === 'vacL') buildVacuumLarge(g);
+  else if (S.ee === 'vac') {
     const ad = cylZ(0.0315, 0.0315, 0.012, 40, M.alu); ad.position.z = 0.006; g.add(ad);
     const body = cylZ(0.026, 0.026, 0.045, 32, M.dark); body.position.z = 0.0345; g.add(body);
     const fit = cylZ(0.006, 0.006, 0.02, 12, M.alu); fit.rotation.y = Math.PI / 2; fit.position.set(0.03, 0, 0.04); g.add(fit);
@@ -1285,8 +1527,30 @@ function projMask(aspect, stripes = 28){
 
 /* ============================================================ camera rig & mounts */
 let camRig = null, camFov = null, camLabel = null, camAxes = null;
-const frameGroup = new THREE.Group(); world.add(frameGroup);
-const handBracket = new THREE.Group(); tool0.add(handBracket);
+let frameGroup = new THREE.Group(), handBracket = new THREE.Group();
+const CI = new Map();   // camera id -> runtime instance
+const camData = (id = S.activeCam) => S.cameras.find(c => c.id === id);
+const camRobotInst = () => { const d = camData(); return d && d.mount === 'hand' ? RI.get(d.robotId) : null; };
+function createCamInst(d){
+  const inst = {id:d.id, data:d, rig:null, fov:null, label:null, axes:null, bracket:new THREE.Group(), frameGroup:new THREE.Group()};
+  inst.bracket.userData.camId = d.id; inst.frameGroup.userData.frameCamId = d.id;
+  world.add(inst.frameGroup);
+  CI.set(d.id, inst);
+  return inst;
+}
+function disposeCamInst(id){
+  const c = CI.get(id); if (!c) return;
+  if (c.rig) { if (c.rig.parent) c.rig.parent.remove(c.rig); disposeTree(c.rig); }
+  if (c.bracket.parent) c.bracket.parent.remove(c.bracket); disposeTree(c.bracket);
+  world.remove(c.frameGroup); disposeTree(c.frameGroup);
+  CI.delete(id);
+}
+function activateCam(id, {ui = true} = {}){
+  const c = id != null ? CI.get(id) : null;
+  if (!c) { S.activeCam = null; camRig = camFov = camLabel = camAxes = null; frameGroup = new THREE.Group(); handBracket = new THREE.Group(); }
+  else { S.activeCam = id; camRig = c.rig; camFov = c.fov; camLabel = c.label; camAxes = c.axes; frameGroup = c.frameGroup; handBracket = c.bracket; }
+  if (ui) { updateFovTable(modelById(S.model)); updatePov(); layoutPip(); ghostActive = -1; buildGhosts(); syncUI(); renderOutliner(); }
+}
 function handMountMatrix(){
   const h = S.hand;
   return new THREE.Matrix4().makeTranslation((h.offX || 0) / 1000, h.offY / 1000, h.offZ / 1000)
@@ -1301,14 +1565,23 @@ function frameCamMatrix(){
     .multiply(new THREE.Matrix4().makeRotationX(f.tilt * D2R));
 }
 function buildCamera(){
-  if (selected === 'camera') { selected = null; tc.detach(); setTimeout(updateTlbar, 0); }
+  const ci = CI.get(S.activeCam);
+  if (typeof selected === 'string' && selected.startsWith('camera:' + S.activeCam)) { selected = null; tc.detach(); setTimeout(updateTlbar, 0); }
   if (camRig) { camRig.parent && camRig.parent.remove(camRig); disposeTree(camRig); camRig = null; }
+  if (!ci) { updatePov(); layoutPip(); dirty = true; return; }
+  // a wrist camera needs its robot; without one it becomes a free-standing (frameless) bird-eye camera
+  if (S.mount === 'hand' && !RI.get(camData().robotId)) {
+    const rid = S.activeRobot ?? S.robots[0]?.id;
+    if (rid != null && RI.get(rid)) camData().robotId = rid;
+    else { S.mount = 'frame'; S.frame.show = false; }
+  }
   handBracket.children.slice().forEach(c => { handBracket.remove(c); disposeTree(c); });
   frameGroup.children.slice().forEach(c => { frameGroup.remove(c); disposeTree(c); });
   const model = modelById(S.model);
   updateFovTable(model);
-  if (S.mount === 'none') { updatePov(); layoutPip(); dirty = true; return; }
-  camRig = makeCoPick(model);
+  if (handBracket.parent) handBracket.parent.remove(handBracket);
+  if (S.mount === 'none') { ci.rig = null; updatePov(); layoutPip(); dirty = true; return; }
+  camRig = makeCoPick(model); camRig.userData.camId = S.activeCam;
   camRig.matrixAutoUpdate = false;
   camFov = makeFov(model); camFov.position.x = lensPair(model).cam; camRig.add(camFov);
   camRig.add(makeProjector(model));
@@ -1316,18 +1589,21 @@ function buildCamera(){
   camLabel.position.set(0, 0, -bodyHeight(model) - 0.05); camRig.add(camLabel);
   camAxes = triad(0.08); camRig.add(camAxes); camAxes.visible = S.view.axes;
   if (S.mount === 'hand') {
-    tool0.add(camRig);
+    const rt = RI.get(camData().robotId).tool0;
+    rt.add(camRig); rt.add(handBracket);
     buildBracket(model);
   } else {
     world.add(camRig);
     buildFrame(model);
   }
+  Object.assign(ci, {rig: camRig, fov: camFov, label: camLabel, axes: camAxes});
   placeCamera();
   layoutPip();
   dirty = true;
 }
 function placeCamera(){
-  if (selected === 'camera' && camRig && !tc.dragging) setTimeout(() => { if (selected === 'camera' && !tc.dragging) { proxyFromCamera(); dirty = true; } }, 0);
+  if (selKind() === 'camera' && camRig && !tc.dragging) setTimeout(() => { if (selKind() === 'camera' && !tc.dragging) { proxyFromCamera(); dirty = true; } }, 0);
+  if (selKind() === 'frame' && !tc.dragging) setTimeout(() => { if (selKind() === 'frame' && !tc.dragging) { proxyFromFrame(); dirty = true; } }, 0);
   if (!camRig) { updatePov(); return; }
   camRig.matrix.copy(S.mount === 'hand' ? handMountMatrix() : frameCamMatrix());
   camRig.matrixWorldNeedsUpdate = true;
@@ -1529,6 +1805,7 @@ const OBJ_DEFS = {
   cylinder:{name:'원기둥', p:{d:80, h:120, color:'#b9bec5'}},
   sphere:{name:'원형(구)', p:{d:80, color:'#d9dde2'}},
   specimen:{name:'시편', p:{s:150}},
+  worktable:{name:'작업 테이블', p:{w:1200, l:800, h:750}},
   soccer:{name:'축구공', p:{d:220}},
 };
 // machined test block (≈150 mm cube): built once with CSG (three-bvh-csg), units mm, base on z = 0
@@ -1646,6 +1923,7 @@ function buildObject(o){
     case 'gear': g.add(ITEMS.gear(p)); break;
     case 'bracket': g.add(ITEMS.bracket(p)); break;
     case 'cylinder': g.add(ITEMS.cylinder(p)); break;
+    case 'worktable': { g.add(makeWorkTable(p.w / 1000, p.l / 1000, p.h / 1000)); break; }
     case 'specimen': {
       const sc = p.s / 150 / 1000;
       const geo = specimenGeo();
@@ -1693,7 +1971,7 @@ function removeObject(id){
   S.objects.splice(i, 1);
   const g = objMeshes.get(id); if (g) { objGroup.remove(g); disposeTree(g); objMeshes.delete(id); }
   if (selected === id) select(null);
-  renderObjList(); if (S.ghost.show) buildGhosts(); dirty = true;
+  renderObjList(); renderOutliner(); if (S.ghost.show) buildGhosts(); dirty = true;
 }
 
 /* ============================================================ ghosts (calibration poses) */
@@ -1820,10 +2098,12 @@ function gotoGhost(i){
   ghostActive = i;
   let ok;
   if (g.kind === 'cam') {
-    if (S.mount !== 'hand') return;
+    if (S.mount !== 'hand' || !camRobotInst()) return;
+    useCamRobot();
     const Mt = g.M.clone().multiply(opticalMatrix().invert()).multiply(handMountMatrix().invert());
     ok = moveTool0To(Mt, S.q);
   } else {
+    if (!hasRobot()) { $('ghostWarn').textContent = '보드를 들 로봇이 없어요.'; return; }
     if (S.ee !== 'board') { S.ee = 'board'; buildEE(); syncUI(); }
     const Mt = g.M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.034).invert());
     ok = moveTool0To(Mt, S.q);
@@ -1844,9 +2124,14 @@ let selected = null;
 const tcpTarget = new THREE.Object3D(); scene.add(tcpTarget);
 let tcpDrag = false;
 const selProxy = new THREE.Object3D(); scene.add(selProxy);
+// selection keys: object id (number), 'robot:<id>', 'camera:<id>', 'frame:<id>'
+const selKind = () => typeof selected === 'string' ? selected.split(':')[0] : (selected != null ? 'object' : null);
+const selId = () => typeof selected === 'string' ? Number(selected.split(':')[1]) : selected;
 tc.addEventListener('objectChange', () => {
-  if (selected === 'camera' && tc.object === selProxy) { proxyToCamera(); return; }
-  if (selected === 'robot' && tc.object === selProxy) { proxyToRobot(); return; }
+  const k = selKind();
+  if (k === 'camera' && tc.object === selProxy) { proxyToCamera(); return; }
+  if (k === 'frame' && tc.object === selProxy) { proxyToFrame(); return; }
+  if (k === 'robot' && tc.object === selProxy) { proxyToRobot(); return; }
   if (tcpDrag && tc.object === tcpTarget) {
     tcpTarget.updateMatrixWorld(true);
     moveTcpTo(tcpTarget.matrixWorld.clone(), {silent: false});
@@ -1861,16 +2146,19 @@ tc.addEventListener('objectChange', () => {
   if (S.ghost.show && o.type === 'board') buildGhosts();
 });
 function proxyFromCamera(){
+  if (!camRig) return;
   camRig.updateMatrixWorld(true);
   selProxy.position.setFromMatrixPosition(camRig.matrixWorld);
-  if (S.mount === 'hand') { tool0.updateMatrixWorld(true); selProxy.quaternion.setFromRotationMatrix(tool0.matrixWorld); }
+  const ri = camRobotInst();
+  if (ri) { ri.tool0.updateMatrixWorld(true); selProxy.quaternion.setFromRotationMatrix(ri.tool0.matrixWorld); }
   else selProxy.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), S.frame.yaw * D2R);
   selProxy.updateMatrixWorld(true);
 }
 function proxyToCamera(){
   selProxy.updateMatrixWorld(true);
-  if (S.mount === 'hand') {
-    const rel = selProxy.position.clone().applyMatrix4(tool0.matrixWorld.clone().invert());
+  const ri = camRobotInst();
+  if (ri) {
+    const rel = selProxy.position.clone().applyMatrix4(ri.tool0.matrixWorld.clone().invert());
     S.hand.offX = Math.round(rel.x * 1000); S.hand.offY = Math.round(rel.y * 1000); S.hand.offZ = Math.round(rel.z * 1000);
   } else {
     const f = S.frame;
@@ -1879,20 +2167,23 @@ function proxyToCamera(){
   }
   placeCamera(); syncUI();
 }
+function proxyFromFrame(){ const f = S.frame; selProxy.position.set(f.x / 1000, f.y / 1000, 0); selProxy.quaternion.identity(); selProxy.updateMatrixWorld(true); }
+function proxyToFrame(){ const f = S.frame; f.x = Math.round(selProxy.position.x * 1000); f.y = Math.round(selProxy.position.y * 1000); selProxy.position.z = 0; placeCamera(); syncUI(); }
 function proxyFromRobot(){
   const B = baseMatrix().multiply(R.base.clone().invert());
   selProxy.position.setFromMatrixPosition(B); selProxy.quaternion.setFromRotationMatrix(B); selProxy.updateMatrixWorld(true);
 }
 function proxyToRobot(){
   const e = new THREE.Euler().setFromQuaternion(selProxy.quaternion, 'ZYX');
-  S.robotPose = {x: Math.round(selProxy.position.x * 1000), y: Math.round(selProxy.position.y * 1000), yaw: Math.round(e.z * R2D * 10) / 10};
-  selProxy.position.z = 0; selProxy.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), e.z);
-  updateRobotBase();
+  S.robotPose = {x: Math.round(selProxy.position.x * 1000), y: Math.round(selProxy.position.y * 1000), z: S.robotPose.z || 0, yaw: Math.round(e.z * R2D * 10) / 10};
+  selProxy.position.z = (S.robotPose.z || 0) / 1000; selProxy.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), e.z);
+  updateRobotBase(); syncUI();
 }
 function tcConstraints(){
-  const t = selected;
+  const t = selKind();
   let x = true, y = true, z = true, canRot = true;
   if (t === 'robot') { if (tc.mode === 'translate') z = false; else { x = false; y = false; } }
+  else if (t === 'frame') { canRot = false; z = false; }
   else if (t === 'camera') { if (S.mount === 'hand') canRot = false; else if (tc.mode === 'rotate') { x = false; y = false; } }
   if (!canRot && tc.mode === 'rotate') { tc.setMode('translate'); $('tMove').classList.add('on'); $('tRot').classList.remove('on'); }
   tc.showX = x; tc.showY = y; tc.showZ = z;
@@ -1901,26 +2192,36 @@ function tcConstraints(){
 }
 function select(id){
   selected = id;
-  if (id === 'camera' && camRig) { setTcpDrag(false); proxyFromCamera(); tc.attach(selProxy); }
-  else if (id === 'robot') { setTcpDrag(false); proxyFromRobot(); tc.attach(selProxy); }
-  else if (id != null && typeof id === 'number') { setTcpDrag(false); const g = objMeshes.get(id); if (g) tc.attach(g); }
+  const k = selKind(), n = selId();
+  if (k === 'robot' && RI.get(n)) { setTcpDrag(false); if (S.activeRobot !== n) activateRobot(n); proxyFromRobot(); tc.attach(selProxy); }
+  else if ((k === 'camera' || k === 'frame') && CI.get(n)) {
+    setTcpDrag(false); if (S.activeCam !== n) activateCam(n);
+    if (k === 'camera' && camRig) { proxyFromCamera(); tc.attach(selProxy); }
+    else if (k === 'frame') { proxyFromFrame(); tc.attach(selProxy); }
+    else { selected = null; tc.detach(); }
+  }
+  else if (k === 'object') { setTcpDrag(false); const g = objMeshes.get(id); if (g) tc.attach(g); }
   else { selected = null; if (!tcpDrag) tc.detach(); }
   tcConstraints();
-  renderObjList(); renderProps();
+  renderObjList(); renderProps(); renderOutliner();
   if (popNode && popNode.id === 'pc-obj') {
-    if (id == null) closePop();
+    if (selKind() !== 'object') closePop();
     else { const row = document.querySelector(`#objList [data-id="${id}"]`); if (row) { popTrigger = row; row.classList.add('open'); $('popTitle').textContent = objLabel(S.objects.find(x => x.id === id)) + ' 설정'; placePop(); } }
   }
   updateTlbar(); dirty = true;
 }
+function robotLabel(d){ const def = ROBOTS[d.type] || ROBOTS.ur5e; return `로봇 ${S.robots.indexOf(d) + 1} · ${def.name.replace(' (협동로봇)', '')}`; }
+function camLabelText(d){ return `카메라 ${S.cameras.indexOf(d) + 1} · ${d.model}`; }
 function updateTlbar(){
   const on = !!tc.object;
   $('tlbar').classList.toggle('show', on);
   if (!on) return;
-  const o = S.objects.find(x => x.id === selected);
-  $('tlName').textContent = tcpDrag ? 'TCP' : selected === 'camera' ? modelById(S.model).name : selected === 'robot' ? R.name + ' 베이스' : o ? objLabel(o) : '';
+  const k = selKind(), n = selId();
+  const o = k === 'object' ? S.objects.find(x => x.id === selected) : null;
+  $('tlName').textContent = tcpDrag ? 'TCP' : k === 'camera' ? camLabelText(camData(n)) : k === 'frame' ? camLabelText(camData(n)) + ' 프레임' : k === 'robot' ? robotLabel(robotData(n)) : o ? objLabel(o) : '';
 }
 function setTcpDrag(on){
+  if (on && !hasRobot()) { toast('로봇이 없어요'); on = false; }
   tcpDrag = on;
   $('btnTcpDrag').classList.toggle('on', on);
   if (on) {
@@ -1941,18 +2242,18 @@ canvas.addEventListener('pointerup', e => {
   const ndc = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ndc, activeCam);
   const targets = [...objGroup.children];
-  if (camRig) targets.push(camRig.children[0]);
-  frameGroup.children.forEach(c => targets.push(c));
-  if (robotBody && S.robotShow) targets.push(robotBody);
+  CI.forEach(c => { if (c.rig) targets.push(c.rig.children[0]); targets.push(c.bracket); c.frameGroup.children.forEach(x => targets.push(x)); });
+  RI.forEach(ri => { if (ri.data.show !== false) targets.push(ri.body); });
   const hits = ray.intersectObjects(targets, true).filter(h => h.object.visible && h.object.isMesh && !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5));
   if (hits.length) {
-    let o = hits[0].object, kind = null;
-    for (let p = o; p; p = p.parent) {
-      if (p.userData.objId != null) { kind = p.userData.objId; break; }
-      if (p === camRig || frameGroup.children.includes(p)) { kind = 'camera'; break; }
-      if (p === robotBody) { kind = 'robot'; break; }
+    let kind = null;
+    for (let p = hits[0].object; p; p = p.parent) {
+      const u = p.userData;
+      if (u.objId != null) { kind = u.objId; break; }
+      if (u.camId != null) { kind = 'camera:' + u.camId; break; }
+      if (u.frameCamId != null) { kind = 'frame:' + u.frameCamId; break; }
+      if (u.robotId != null) { kind = 'robot:' + u.robotId; break; }
     }
-    if (kind === 'camera' && !camRig) kind = null;
     if (kind != null) { select(kind); return; }
   }
   if (!tcpDrag) select(null);
@@ -1993,10 +2294,10 @@ function setPov(on){
 }
 function sceneBox(){
   const b = new THREE.Box3();
-  b.expandByObject(robotRoot);
+  RI.forEach(ri => b.expandByObject(ri.root));
   objGroup.children.forEach(c => b.expandByObject(c));
-  if (camRig) { const cb = new THREE.Box3().setFromObject(camRig.children[0]); b.union(cb); }
-  frameGroup.children.forEach(c => b.expandByObject(c));
+  CI.forEach(c => { if (c.rig) b.union(new THREE.Box3().setFromObject(c.rig.children[0])); c.frameGroup.children.forEach(x => b.expandByObject(x)); });
+  if (b.isEmpty()) b.set(new THREE.Vector3(-0.5, -0.5, 0), new THREE.Vector3(0.5, 0.5, 0.5));
   return b;
 }
 function viewPreset(v){
@@ -2020,9 +2321,8 @@ function applyView(){
   if (bg[0].startsWith('grad:')) { const [, top, bot] = bg[0].split(':'); scene.background = gradientTex(top, bot); }
   else scene.background = new THREE.Color(bg[0]);
   buildGrid(bg[1], bg[2]); grid.visible = v.grid;
-  tableMat.color.setHex(bg[3]);
-  tableGroup.visible = v.table;
-  shadowPlane.visible = v.shadow; shadowPlane.material.opacity = v.shadowOp ?? 0.18;
+  tableGroup.visible = v.table; applyShadowClip(v.table);
+  shadowPlane.visible = v.shadow; shadowPlane.material.opacity = (v.shadowOp ?? 0.18) * 0.45;
   sun.castShadow = v.shadow;
   renderer.shadowMap.needsUpdate = true;
   scene.traverse(c => { if (c.userData.isAxes) c.visible = v.axes; });
@@ -2064,11 +2364,55 @@ function layoutGuide(){
   el.querySelector('span').textContent = `${ew} × ${eh} 캡처 영역`;
 }
 
+/* contact shadow: depth from below, darker the closer a part is to the floor, blurred */
+const CS = (() => {
+  const Wc = 4.4, Hc = 3.4, HEIGHT = 0.9, RES = 1024;
+  const rt = new THREE.WebGLRenderTarget(RES, RES), rtB = new THREE.WebGLRenderTarget(RES, RES);
+  rt.texture.generateMipmaps = rtB.texture.generateMipmaps = false;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(Wc, Hc), new THREE.MeshBasicMaterial({map: rt.texture, transparent: true, depthWrite: false, side: THREE.DoubleSide}));
+  plane.position.set(0.25, 0, 0.0006); plane.scale.y = -1; plane.renderOrder = 1; world.add(plane);
+  const cam = new THREE.OrthographicCamera(-Wc / 2, Wc / 2, Hc / 2, -Hc / 2, 0, HEIGHT);
+  cam.position.set(0.25, 0, 0); cam.rotation.set(Math.PI, 0, 0); cam.updateMatrixWorld(true);
+  const depth = new THREE.MeshDepthMaterial(); depth.userData.darkness = {value: 1.3};
+  depth.onBeforeCompile = sh => { sh.uniforms.darkness = depth.userData.darkness; sh.fragmentShader = 'uniform float darkness;\n' + sh.fragmentShader.replace('gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );', 'gl_FragColor = vec4( vec3( 0.0 ), pow( 1.0 - fragCoordZ, 1.6 ) * darkness );'); };
+  depth.depthTest = false; depth.depthWrite = false; depth.side = THREE.DoubleSide;
+  const blurV = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }';
+  const blurF = d => `uniform sampler2D tDiffuse; uniform float s; varying vec2 vUv; void main(){ vec4 c = vec4(0.0); float w[5]; w[0]=0.227; w[1]=0.1945; w[2]=0.1216; w[3]=0.054; w[4]=0.0162; c += texture2D(tDiffuse, vUv) * w[0]; for (int i = 1; i < 5; i++){ vec2 o = ${d} * s * float(i); c += texture2D(tDiffuse, vUv + o) * w[i]; c += texture2D(tDiffuse, vUv - o) * w[i]; } gl_FragColor = c; }`;
+  const hMat = new THREE.ShaderMaterial({uniforms: {tDiffuse: {value: null}, s: {value: 0}}, vertexShader: blurV, fragmentShader: blurF('vec2(1.0, 0.0)'), side: THREE.DoubleSide, depthTest: false});
+  const vMat = new THREE.ShaderMaterial({uniforms: {tDiffuse: {value: null}, s: {value: 0}}, vertexShader: blurV, fragmentShader: blurF('vec2(0.0, 1.0)'), side: THREE.DoubleSide, depthTest: false});
+  const bp = new THREE.Mesh(new THREE.PlaneGeometry(Wc, Hc), hMat); bp.position.set(0.25, 0, 0.05); bp.updateMatrixWorld(true);
+  const blur = amt => {
+    bp.material = hMat; hMat.uniforms.tDiffuse.value = rt.texture; hMat.uniforms.s.value = amt / RES;
+    renderer.setRenderTarget(rtB); renderer.render(bp, cam);
+    bp.material = vMat; vMat.uniforms.tDiffuse.value = rtB.texture; vMat.uniforms.s.value = amt / RES;
+    renderer.setRenderTarget(rt); renderer.render(bp, cam);
+  };
+  return {
+    plane,
+    update(){
+      plane.visible = S.view.shadow; applyShadowClip(S.view.table);
+      if (!S.view.shadow) return;
+      plane.material.opacity = Math.min(1, (S.view.shadowOp ?? 0.18) * 4);
+      const hide = [plane, shadowPlane, tableGroup, grid, tc].filter(Boolean), was = hide.map(o => o.visible);
+      hide.forEach(o => { o.visible = false; });
+      const bg = scene.background, cc = renderer.getClearAlpha(); scene.background = null; renderer.setClearColor(0x000000, 0);
+      scene.overrideMaterial = depth;
+      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam);
+      scene.overrideMaterial = null;
+      blur(3.2); blur(1.4);
+      renderer.setRenderTarget(null);
+      scene.background = bg; renderer.setClearColor(0x000000, cc);
+      hide.forEach((o, i) => { o.visible = was[i]; });
+    },
+  };
+})();
+
 /* ============================================================ render loop */
 let dirty = true;
 function renderFrame(){
   const w = mainEl.clientWidth, h = mainEl.clientHeight;
   renderer.setScissorTest(false);
+  CS.update();
   renderer.setViewport(0, 0, w, h);
   if (povMode && camRig) { rigCameraWorld(povMain); renderer.render(scene, povMain); }
   else renderer.render(scene, activeCam);
@@ -2171,8 +2515,10 @@ function aimPoint(o){
   else c.z = b.max.z;
   return c;
 }
+function useCamRobot(){ const d = camData(); if (d && d.mount === 'hand' && RI.get(d.robotId) && S.activeRobot !== d.robotId) activateRobot(d.robotId); }
 function aimCamera(target, {prefer} = {}){
-  if (S.mount !== 'hand') { toast('카메라를 로봇 손목에 장착했을 때 쓸 수 있어요'); return false; }
+  if (S.mount !== 'hand' || !camRobotInst()) { toast('카메라를 로봇 손목에 장착했을 때 쓸 수 있어요'); return false; }
+  useCamRobot();
   const model = modelById(S.model), d = model.pts[1].d / 1000;
   const P = target.clone().add(new THREE.Vector3(0, 0, d));
   const X = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, -1), Y = new THREE.Vector3().crossVectors(Z, X);
@@ -2187,17 +2533,20 @@ function aimSelectedOrFirst(){
   aimCamera(aimPoint(o));
 }
 function poseForScenario(){
+  if (!hasRobot()) return;
   const key = S.scenario, H = R.home;
   if ((key === 'hand' || key === 'handGrip') && S.objects[0]) aimCamera(aimPoint(S.objects[0]), {prefer: H});
   else if (key === 'calHand' || key === 'calBird') gotoGhost(0);
   else if (key === 'bird') {
-    const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, -1), Y = new THREE.Vector3().crossVectors(Z, X);
-    const M_ = new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(R.flip ? 0.38 : 0.45, -0.3, R.flip ? 0.3 : 0.45);
-    moveTcpTo(M_, {prefer: H});
+    applyQ(robotData().q.slice());
   } else applyQ(H);
 }
 function switchRobot(id){
-  if (selected === 'robot') select(null);
+  if (!hasRobot()) return;
+  if (selKind() === 'robot') select(null);
+  const d = robotData();
+  if (d.type === 'ur5e' && id === 'ind' && d.pose.x === 0 && d.pose.y === 0) d.pose.x = -1050;   // keep the big arm clear of the work area
+  if (d.type === 'ind' && id === 'ur5e' && d.pose.x === -1050) d.pose.x = 0;
   setRobot(id);
   S.q = R.home.slice();
   buildJointUI();
@@ -2205,68 +2554,156 @@ function switchRobot(id){
   scene.updateMatrixWorld(true);
   ghostActive = -1;
   buildGhosts();
-  poseForScenario();
-  syncUI(); updateTcpReadout();
-  viewPreset('iso');
+  if (S.robots[0] === d && !['empty', 'custom'].includes(S.scenario)) poseForScenario(); else applyQ(S.q);
+  syncUI(); updateTcpReadout(); renderOutliner();
   toast(R.name);
 }
+/* ---------- scene composition: robots / cameras added freely */
+function markCustom(){ S.scenario = 'custom'; updatePresetLabel(); }
+function addRobot(type = 'ur5e'){
+  const def = ROBOTS[type] || ROBOTS.ur5e, n = S.robots.length;
+  const d = {id: nextRobotId(), type: def.id, pose: {x: def.id === 'ind' ? -1050 : 0, y: n * (def.id === 'ind' ? 1600 : 900), z: 0, yaw: 0}, q: def.home.slice(), ee: 'none', gripOpen: 40, show: true};
+  S.robots.push(d);
+  createRobotInst(d); activateRobot(d.id, {ui:false}); applyRobotVisible(); buildEE(); applyQ(d.q);
+  activateRobot(d.id); markCustom(); select('robot:' + d.id);
+  toast(robotLabel(d) + ' 추가');
+}
+function addCamera(mount = 'frame'){
+  if (mount === 'hand' && !hasRobot()) { toast('손목에 달 로봇이 없어요 — 버드아이로 추가할게요'); mount = 'frame'; }
+  const prev = camData(), model = prev ? prev.model : '250S', md = modelById(model), n = S.cameras.length;
+  const d = {id: nextCamId(), model, mount, robotId: mount === 'hand' ? S.activeRobot : null, hand: {...defaultHand(), offY: 60 + md.size[3] / 2},
+    frame: {...defaultFrame(), x: 600, y: n * 900, h: Math.round(md.pts[1].d + 60), fh: Math.round(md.pts[1].d + 60 + md.size[1] + 60), w: Math.max(800, md.size[0] + 400)},
+    fov: prev ? JSON.parse(JSON.stringify(prev.fov)) : defaultFov()};
+  if (mount === 'hand') { const other = S.cameras.find(c => c.mount === 'hand' && c.robotId === d.robotId); if (other) { toast('이 로봇 손목에는 이미 카메라가 있어요 — 버드아이로 추가할게요'); d.mount = 'frame'; d.robotId = null; } }
+  S.cameras.push(d);
+  createCamInst(d); activateCam(d.id, {ui:false}); buildCamera();
+  activateCam(d.id); markCustom(); select('camera:' + d.id);
+  toast(camLabelText(d) + ' 추가');
+}
+function deleteRobot(id){
+  const d = robotData(id); if (!d) return;
+  if (selKind() === 'robot' && selId() === id) select(null);
+  setTcpDrag(false);
+  // wrist cameras stay where they are as free-standing cameras
+  const ac = S.activeCam, orphans = S.cameras.filter(c => c.mount === 'hand' && c.robotId === id);
+  orphans.forEach(c => {
+    const ci = CI.get(c.id); const P = new THREE.Vector3(); if (ci && ci.rig) ci.rig.getWorldPosition(P);
+    c.mount = 'frame'; c.robotId = null; Object.assign(c.frame, {x: Math.round(P.x * 1000), y: Math.round(P.y * 1000), h: Math.max(100, Math.round(P.z * 1000)), cx: 0, cy: 0, yaw: 0, tilt: 0, show: false});
+  });
+  disposeRobotInst(id);
+  S.robots = S.robots.filter(r => r !== d);
+  orphans.forEach(c => { activateCam(c.id, {ui:false}); buildCamera(); });
+  activateCam(ac, {ui:false});
+  activateRobot(S.robots[0]?.id ?? null);
+  markCustom(); buildGhosts(); renderOutliner(); dirty = true;
+}
+function duplicateRobot(id){
+  const d = robotData(id); if (!d) return;
+  const c = JSON.parse(JSON.stringify(d)); c.id = nextRobotId(); c.pose.y += d.type === 'ind' ? 1600 : 900;
+  S.robots.push(c); createRobotInst(c); activateRobot(c.id, {ui:false}); applyRobotVisible(); buildEE(); applyQ(c.q);
+  activateRobot(c.id); markCustom(); select('robot:' + c.id);
+}
+function deleteCamera(id){
+  if (!camData(id)) return;
+  if (['camera', 'frame'].includes(selKind()) && selId() === id) select(null);
+  disposeCamInst(id);
+  S.cameras = S.cameras.filter(c => c.id !== id);
+  activateCam(S.cameras[0]?.id ?? null);
+  markCustom(); dirty = true;
+}
+function duplicateCamera(id){
+  const d = camData(id); if (!d) return;
+  const c = JSON.parse(JSON.stringify(d)); c.id = nextCamId();
+  if (c.mount === 'hand') {   // a second camera on the same flange would overlap: place the copy as a bird-eye camera instead
+    const ci = CI.get(d.id), P = new THREE.Vector3(); if (ci && ci.rig) ci.rig.getWorldPosition(P);
+    c.mount = 'frame'; c.robotId = null; Object.assign(c.frame, {x: Math.round(P.x * 1000) + 400, y: Math.round(P.y * 1000), h: Math.max(100, Math.round(P.z * 1000)), cx: 0, cy: 0, show: false});
+  } else c.frame.x += Math.max(600, c.frame.w + 200);
+  S.cameras.push(c); createCamInst(c); activateCam(c.id, {ui:false}); buildCamera(); activateCam(c.id); markCustom(); select('camera:' + c.id);
+}
+let undoState = null;
+const PRESETS = {empty:'빈 공간', hand:'핸드아이', handGrip:'핸드아이 + 그리퍼', bird:'버드아이', calHand:'캘리브레이션 · 핸드아이', calBird:'캘리브레이션 · 버드아이', custom:'사용자 구성'};
+function updatePresetLabel(){ const el = $('presetLabel'); if (el) el.textContent = PRESETS[S.scenario] || '사용자 구성'; document.querySelectorAll('#presetMenu [data-preset]').forEach(b => b.classList.toggle('on', b.dataset.preset === S.scenario)); }
+function applyPreset(key){
+  const before = JSON.stringify(serialize());
+  applyScenario(key);
+  undoState = before;
+  toastAction(`'${PRESETS[key]}' 프리셋을 불러왔어요`, '되돌리기', () => { if (undoState) { deserialize(JSON.parse(undoState)); undoState = null; toast('이전 장면으로 되돌렸어요'); } });
+}
 function applyScenario(key){
-  const keepView = {bg: S.view.bg, grid: S.view.grid, table: S.view.table, axes: S.view.axes, labels: S.view.labels, shadow: S.view.shadow, pip: S.view.pip, fov: S.view.fov, proj: S.view.proj};
-  const keepRobot = S.robot, keepInd = S.indBody, keepModel = S.model, keepCap = S.capColor, keepExp = S.exp, keepFov = S.fov, keepJog = S.jog;
-  S = DEFAULT_STATE();
-  Object.assign(S.view, keepView); S.model = keepModel; S.capColor = keepCap; S.robot = keepRobot; S.indBody = keepInd; S.q = (ROBOTS[keepRobot] || ROBOTS.ur5e).home.slice(); S.exp = keepExp; S.fov = keepFov; S.jog = keepJog;
-  S.scenario = key;
+  const keepView = {...S.view}, keepExp = S.exp, keepJog = S.jog, keepCap = S.capColor, keepInd = S.indBody, keepPattern = S.ghost.pattern;
+  const robotType = key === 'bird' ? 'ur5e' : robotData()?.type || 'ur5e', prevCam = camData();
+  const prevScenario = S.scenario;
+  const model = key === 'bird' ? '610S' : prevCam && prevCam.model !== '610S' ? prevCam.model : '250S', keepFov = prevCam ? JSON.parse(JSON.stringify(prevCam.fov)) : defaultFov();
   select(null); setTcpDrag(false);
-  const model = modelById(S.model), fd = model.pts[1].d;
-  const autoFrame = (extra = 0) => {
-    S.frame.h = Math.round(fd + 60 + extra);
-    S.frame.fh = Math.round(S.frame.h + model.size[1] + 60);
-    S.frame.w = Math.max(900, model.size[0] + 500);
-    S.frame.d = 800;
-  };
+  S = installProxies(DEFAULT_STATE());
+  Object.assign(S.view, keepView); S.exp = keepExp; S.jog = keepJog; S.capColor = keepCap; S.indBody = keepInd; S.ghost.pattern = keepPattern;
+  S.scenario = key;
+  if (prevScenario === 'bird' && key !== 'bird') { S.view.table = false; S.view.grid = true; }
   S.objects = [];
-  if (key === 'hand') {
-    S.mount = 'hand'; S.ee = 'none'; S.hand = {offY: 60 + model.size[3] / 2, offZ: 25, tilt: 0, roll: 0};
-    addObject('bin', {pos: [520, 0, 0], p: {fill: 'bolt', count: 45}});
-  } else if (key === 'handGrip') {
-    S.mount = 'hand'; S.ee = 'grip'; S.hand = {offY: 75 + model.size[3] / 2, offZ: 40, tilt: 0, roll: 0};
-    addObject('bin', {pos: [520, 0, 0], p: {fill: 'gear', count: 22}});
-  } else if (key === 'bird') {
-    S.mount = 'frame'; S.ee = 'grip';
-    S.frame.x = 680; S.frame.y = 0; autoFrame(); S.frame.show = true; S.frame.w = Math.max(800, model.size[0] + 400);
-    addObject('bin', {pos: [680, 0, 0], p: {fill: 'can', count: 14}});
-  } else if (key === 'calHand') {
-    S.mount = 'hand'; S.ee = 'none'; S.hand = {offY: 60 + model.size[3] / 2, offZ: 25, tilt: 0, roll: 0};
-    S.ghost.show = true;
-    addObject('board', {pos: [480, 0, 0], p: {w: clamp(Math.round(model.pts[1].w * 0.6 / 50) * 50, 150, 600)}});
-  } else if (key === 'calBird') {
-    S.mount = 'frame'; S.ee = 'board';
-    S.frame.x = 480; S.frame.y = 0; autoFrame(300); S.frame.show = true;
-    S.ghost.show = true;
+  if (key !== 'empty') {
+    const def = ROBOTS[robotType] || ROBOTS.ur5e;
+    S.robots.push({id: 1, type: def.id, pose: {x: def.id === 'ind' ? -1050 : 0, y: 0, z: 0, yaw: 0}, q: def.home.slice(), ee: 'none', gripOpen: 40, show: true});
+    S.cameras.push({id: 1, model, mount: 'hand', robotId: 1, hand: defaultHand(), frame: defaultFrame(), fov: keepFov});
+    S.activeRobot = 1; S.activeCam = 1;
+    const md = modelById(model), fd = md.pts[1].d;
+    const autoFrame = (extra = 0) => {
+      S.frame.h = Math.round(fd + 60 + extra);
+      S.frame.fh = Math.round(S.frame.h + md.size[1] + 60);
+      S.frame.w = Math.max(900, md.size[0] + 500);
+      S.frame.d = 800;
+    };
+    if (key === 'hand') {
+      S.mount = 'hand'; S.ee = 'none'; S.hand = {offX: 0, offY: 60 + md.size[3] / 2, offZ: 25, tilt: 0, roll: 0};
+      addObject('bin', {pos: [520, 0, 0], p: {fill: 'bolt', count: 45}});
+    } else if (key === 'handGrip') {
+      S.mount = 'hand'; S.ee = 'grip'; S.hand = {offX: 0, offY: 75 + md.size[3] / 2, offZ: 100, tilt: 0, roll: 0};
+      addObject('bin', {pos: [520, 0, 0], p: {fill: 'gear', count: 22}});
+    } else if (key === 'bird') {
+      S.mount = 'frame'; S.ee = 'grip';
+      S.view.table = true; S.view.grid = false;
+      Object.assign(S.frame, {x: 450, y: 0, h: 1000, w: 2000, d: 1300, tilt: 0, cx: -90, cy: 40, fh: 1150, show: true});
+      Object.assign(S.robots[0], {pose: {x: -199, y: -21, z: 0, yaw: 0}, q: [-54.27, -93.22, 86.67, -83.44, -90, 215.73], ee: 'grip', gripOpen: 40});
+      addObject('bin', {pos: [479.6, 305.4, 0], p: {w: 600, l: 400, h: 100, color: '#1a3b70', fill: 'bolt', count: 50, seed: 7}});
+      addObject('bin', {pos: [336.3, -379.3, 0], p: {w: 200, l: 350, h: 80, color: '#c4c4c4', fill: 'bolt', count: 6, seed: 687061}});
+    } else if (key === 'calHand') {
+      S.mount = 'hand'; S.ee = 'none'; S.hand = {offX: 0, offY: 60 + md.size[3] / 2, offZ: 25, tilt: 0, roll: 0};
+      S.ghost.show = true;
+      addObject('board', {pos: [480, 0, 0], p: {w: clamp(Math.round(md.pts[1].w * 0.6 / 50) * 50, 150, 600)}});
+    } else if (key === 'calBird') {
+      S.mount = 'frame'; S.ee = 'board';
+      S.frame.x = 480; S.frame.y = 0; autoFrame(300); S.frame.show = true;
+      S.ghost.show = true;
+    }
   }
-  rebuildAllObjects();
-  rebuildEverything(false);
+  rebuildEverything(true);
   poseForScenario();
-  document.querySelectorAll('#scenarios button').forEach(b => b.classList.toggle('on', b.dataset.s === key));
-  syncUI(); renderObjList(); renderProps();
+  updatePresetLabel();
+  syncUI(); renderObjList(); renderProps(); renderOutliner();
   viewPreset('iso');
+  if (key === 'bird') { perspCam.position.set(0.45, -4.5, 0.861); controls.target.set(0.45, 0, 0.591); controls.update(); syncOrthoFromPersp(); dirty = true; }
 }
 function rebuildEverything(withObjects = true){
-  if (S.robot !== R.id) { setRobot(S.robot); buildJointUI(); } else updateRobotBase();
+  [...RI.keys()].forEach(disposeRobotInst); [...CI.keys()].forEach(disposeCamInst);
   robotMats.URBlue.color.set(S.capColor); indMats.body.color.set(S.indBody); hsMats.body.color.set(S.indBody);
-  robotRoot.visible = S.robotShow;
-  for (let i = 0; i < 6; i++) setJointRot(i, S.q[i]);
+  const ar = S.robots.some(r => r.id === S.activeRobot) ? S.activeRobot : S.robots[0]?.id ?? null;
+  const ac = S.cameras.some(c => c.id === S.activeCam) ? S.activeCam : S.cameras[0]?.id ?? null;
+  S.robots.forEach(d => { createRobotInst(d); activateRobot(d.id, {ui:false}); applyRobotVisible(); buildEE(); });
+  activateRobot(ar, {ui:false});
   scene.updateMatrixWorld(true);
+  S.cameras.forEach(c => { createCamInst(c); activateCam(c.id, {ui:false}); buildCamera(); });
+  activateCam(ac, {ui:false});
   if (withObjects) rebuildAllObjects();
-  buildEE();
-  buildCamera();
   buildGhosts();
   applyView();
-  updateJointUI(); updateTcpReadout();
+  buildJointUI(); updateJointUI(); updateTcpReadout(); updateFovTable(modelById(S.model)); updatePov(); layoutPip();
 }
 
 /* ============================================================ UI */
-function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800); }
+function toast(msg){ const t = $('toast'); t.classList.remove('act'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800); }
+function toastAction(msg, label, fn){
+  const t = $('toast'); t.textContent = msg; const b = document.createElement('button'); b.textContent = label; b.onclick = () => { t.classList.remove('show', 'act'); fn(); }; t.appendChild(b);
+  t.classList.add('show', 'act'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show', 'act'), 6000);
+}
 function seg(id, get, set){
   const el = $(id);
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v == null) return; set(b.dataset.v); refreshSeg(id, get); });
@@ -2291,7 +2728,16 @@ function syncUI(){
   ranges.forEach(f => f()); chks.forEach(f => f()); nums.forEach(f => f());
   $('capColor').value = R.caps ? S.capColor : S.indBody;
   sels.forEach(f => f());
+  updatePresetLabel();
   S.fov.projSide = 'left';
+  const hc = !!camData(), hr = hasRobot();
+  $('camEmpty').classList.toggle('show', !hc); $('camBody').style.display = hc ? '' : 'none';
+  $('robotEmpty').classList.toggle('show', !hr); $('robotBodyUI').style.display = hr ? '' : 'none';
+  $('camTitle').textContent = hc ? camLabelText(camData()) : '';
+  $('robotSecTitle').textContent = hr ? robotLabel(robotData()) : '';
+  $('camRobotSel').innerHTML = S.robots.map(r => `<option value="${r.id}">${robotLabel(r)}</option>`).join('');
+  if (hc && camData().robotId != null) $('camRobotSel').value = camData().robotId;
+  $('rowCamRobot').style.display = hc && S.mount === 'hand' ? '' : 'none';
   $('rowHand').style.display = S.mount === 'hand' ? '' : 'none';
   $('rowFrame').style.display = S.mount === 'frame' ? '' : 'none';
   $('rowRoll').style.display = S.mount === 'none' ? 'none' : '';
@@ -2307,24 +2753,30 @@ function updateFovTable(model){
 }
 let jointUIBound = false;
 function buildJointUI(){
+  if (!hasRobot()) { $('joints').innerHTML = ''; $('posePresets').innerHTML = ''; $('robotTitle').textContent = ''; bindJointEvents(); return; }
   $('robotTitle').textContent = R.name;
-  $('jointsHint').textContent = R.flip ? '각 축을 하나씩 직접 돌려요 (°)' : '각 축을 하나씩 직접 돌려요 (°) · J1 선회, J2 하부암, J3 상부암, J4~J6 손목';
+  $('jointsHint').textContent = '';
   $('capLabel').textContent = R.caps ? '관절 캡 색상' : '본체 색상';
   $('capPreset').innerHTML = R.caps ? '<button data-v="#9aa3ad">그레이</button>' : '<button data-v="#e3e6ea">화이트</button><button data-v="#f2c200">옐로</button>';
   $('capColor').value = R.caps ? S.capColor : S.indBody;
   $('joints').innerHTML = JOINTS.map((j, i) => `<div class="joint"><span>${j.n}</span><input type="range" min="${-j.lim}" max="${j.lim}" step="0.5" data-j="${i}"><input type="number" step="1" data-jn="${i}"></div>`).join('');
   $('posePresets').innerHTML = POSE_PRESETS.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join('');
   refreshSeg('capPreset', () => R.caps ? S.capColor : S.indBody);
+  bindJointEvents();
+}
+function bindJointEvents(){
   if (jointUIBound) return; jointUIBound = true;
   $('joints').addEventListener('input', e => { const i = e.target.dataset.j; if (i == null) return; const q = S.q.slice(); q[i] = Number(e.target.value); applyQ(q); ikWarn(''); });
   $('joints').addEventListener('change', e => { const i = e.target.dataset.jn; if (i == null) return; const q = S.q.slice(); q[i] = clamp(Number(e.target.value), -JOINTS[i].lim, JOINTS[i].lim); applyQ(q); });
   $('posePresets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; applyQ(POSE_PRESETS[b.dataset.i][1]); ikWarn(''); });
 }
 function updateJointUI(){
+  if (!hasRobot()) return;
   document.querySelectorAll('[data-j]').forEach(r => { if (document.activeElement !== r) r.value = S.q[r.dataset.j]; });
   document.querySelectorAll('[data-jn]').forEach(n => { if (document.activeElement !== n) n.value = Math.round(S.q[n.dataset.jn] * 10) / 10; });
 }
 function updateTcpReadout(){
+  if (!hasRobot()) { $('tcpRead').textContent = ''; return; }
   // UR "Base" frame = base_link rotated 180° about Z
   const m = baseMatrix().invert().multiply(tcpWorld());
   const p = new THREE.Vector3().setFromMatrixPosition(m);
@@ -2338,6 +2790,7 @@ function buildJogUI(){
   $('jogPad').innerHTML = ax.map((a, i) => `<b>${a}</b><button data-ax="${i}" data-s="-1">−</button><button data-ax="${i}" data-s="1">+</button>`).join('');
   let timer = null;
   const stepOnce = (axis, sign) => {
+    if (!hasRobot()) return;
     const stepMap = {1: [1, 1], 5: [5, 5], 20: [20, 10], 50: [50, 15]}[S.jog.step] || [5, 5];
     const T = tcpWorld();
     const dv = new THREE.Vector3(axis % 3 === 0 ? 1 : 0, axis % 3 === 1 ? 1 : 0, axis % 3 === 2 ? 1 : 0);
@@ -2371,11 +2824,26 @@ function objLabel(o){
   const same = S.objects.filter(x => x.type === o.type);
   return OBJ_DEFS[o.type].name + (same.length > 1 ? ' ' + (same.indexOf(o) + 1) : '');
 }
+function renderOutliner(){
+  const ol = $('olRobots'); if (!ol) return;
+  const sk = selKind(), sn = selId();
+  ol.innerHTML = S.robots.map(d => `<div class="orow ${sk === 'robot' && sn === d.id ? 'sel' : ''}" data-okind="robot" data-oid="${d.id}"><span class="nm">${robotLabel(d)}</span>${d.show === false ? '<span class="tag">숨김</span>' : ''}<button class="more" data-omore="robot:${d.id}" title="설정 · 복제 · 삭제">⋯</button></div>`).join('') || '<div class="none">로봇이 없어요. ＋로 추가하세요.</div>';
+  $('olCams').innerHTML = S.cameras.map(c => {
+    const where = c.mount === 'hand' ? (robotData(c.robotId) ? '핸드아이 · 로봇 ' + (S.robots.indexOf(robotData(c.robotId)) + 1) : '핸드아이') : c.mount === 'frame' ? (c.frame.show ? '버드아이' : '고정 배치') : '숨김';
+    return `<div class="orow ${(sk === 'camera' || sk === 'frame') && sn === c.id ? 'sel' : ''}" data-okind="camera" data-oid="${c.id}"><span class="nm">${camLabelText(c)}</span><span class="tag">${where}</span><button class="more" data-omore="camera:${c.id}" title="설정 · 복제 · 삭제">⋯</button></div>`;
+  }).join('') || '<div class="none">카메라가 없어요. ＋로 추가하세요.</div>';
+  $('cntRobot').textContent = S.robots.length || ''; $('cntCam').textContent = S.cameras.length || ''; $('cntObj').textContent = S.objects.length || '';
+}
+function openSection(key){
+  document.querySelectorAll('.sec').forEach(x => x.classList.toggle('closed', x.dataset.sec !== key));
+  closePop();
+}
 function renderObjList(){
   $('objList').innerHTML = S.objects.map(o => {
     const col = o.p.color || (o.type === 'board' ? '#1d2127' : '#b9bec5');
-    return `<div data-id="${o.id}" class="${o.id === selected ? 'on' : ''}"><i style="background:${col}"></i>${objLabel(o)}<button class="more" data-more="${o.id}" title="복제 · 삭제 · 카메라 조준">⋯</button></div>`;
-  }).join('') || '<p class="hint" style="margin:4px 0">대상이 없어요. 위에서 추가하세요.</p>';
+    return `<div data-id="${o.id}" class="${o.id === selected ? 'on' : ''}"><span class="nm">${objLabel(o)}</span><button class="more" data-more="${o.id}" title="복제 · 삭제 · 카메라 조준">⋯</button></div>`;
+  }).join('') || '<div class="none">대상이 없어요. ＋로 추가하세요.</div>';
+  const co = $('cntObj'); if (co) co.textContent = S.objects.length || '';
 }
 const PROP_FIELDS = {
   bin:[['w', '가로'], ['l', '세로'], ['h', '높이'], ['color', '색상', 'color'], ['fill', '내용물', 'fill'], ['count', '개수']],
@@ -2392,6 +2860,7 @@ const PROP_FIELDS = {
   cylinder:[['d', '지름'], ['h', '높이'], ['color', '색상', 'color']],
   sphere:[['d', '지름'], ['color', '색상', 'color']],
   specimen:[['s', '크기']],
+  worktable:[['w', '가로'], ['l', '세로'], ['h', '높이']],
   soccer:[['d', '지름']],
 };
 function renderProps(){
@@ -2449,8 +2918,9 @@ $('objProps').addEventListener('click', e => {
 function dupObject(o){ const n = addObject(o.type, {p: {...o.p, seed: (o.p.seed || 1) + 13}, pos: [o.pos[0] + 60, o.pos[1] + 60, o.pos[2]], rot: o.rot.slice()}); select(n.id); if (S.ghost.show && o.type === 'board') buildGhosts(); toast(`${OBJ_DEFS[o.type].name} 복제`); }
 const ctx = $('ctxMenu');
 function closeCtx(){ ctx.style.display = 'none'; ctx.dataset.id = ''; }
-function openCtx(id, btn){
-  ctx.dataset.id = id; ctx.style.display = 'block';
+function openCtx(id, btn, kind = 'obj'){
+  ctx.dataset.id = id; ctx.dataset.kind = kind; ctx.style.display = 'block';
+  ctx.querySelectorAll('[data-act]').forEach(b => { const a = b.dataset.act; b.style.display = kind === 'obj' ? (a === 'open' ? 'none' : '') : (['aim', 'drop'].includes(a) ? 'none' : ''); });
   const r = btn.getBoundingClientRect(), mw = ctx.offsetWidth, mh = ctx.offsetHeight;
   ctx.style.left = Math.min(innerWidth - mw - 8, r.right - mw) + 'px';
   ctx.style.top = (r.bottom + mh + 8 > innerHeight ? r.top - mh - 4 : r.bottom + 4) + 'px';
@@ -2466,6 +2936,13 @@ $('objList').addEventListener('click', e => {
 });
 ctx.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
+  const kind = ctx.dataset.kind, nid = Number(ctx.dataset.id);
+  if (kind === 'robot' || kind === 'camera') {
+    closeCtx(); const a = b.dataset.act;
+    if (kind === 'robot') { if (a === 'dup') duplicateRobot(nid); else if (a === 'del') deleteRobot(nid); else if (a === 'open') { activateRobot(nid); openSection('robot'); } }
+    else { if (a === 'dup') duplicateCamera(nid); else if (a === 'del') deleteCamera(nid); else if (a === 'open') { activateCam(nid); openSection('cam'); } }
+    return;
+  }
   const o = S.objects.find(x => x.id === Number(ctx.dataset.id)); closeCtx(); if (!o) return;
   const a = b.dataset.act;
   if (a === 'dup') dupObject(o);
@@ -2473,19 +2950,41 @@ ctx.addEventListener('click', e => {
   else if (a === 'aim') aimCamera(aimPoint(o));
   else if (a === 'drop') { o.pos[2] = 0; o.rot[0] = 0; o.rot[1] = 0; applyObjPose(o, objMeshes.get(o.id)); updatePropInputs(o); if (S.ghost.show && o.type === 'board') buildGhosts(); dirty = true; }
 });
-document.addEventListener('pointerdown', e => { if (ctx.style.display === 'block' && !e.target.closest('#ctxMenu') && !e.target.closest('[data-more]')) closeCtx(); });
-$('addBtn').addEventListener('click', e => { e.stopPropagation(); $('addGrid').classList.toggle('show'); });
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.addwrap')) $('addGrid').classList.remove('show'); });
-$('addGrid').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  $('addGrid').classList.remove('show');
-  const t = b.dataset.t;
-  const n = S.objects.length;
-  const pos = [450 + (n % 3) * 90, -250 + (n % 5) * 120, 0];
-  const o = addObject(t, {pos});
-  select(o.id);
-  if (t === 'board' && S.ghost.show) buildGhosts();
+document.addEventListener('pointerdown', e => { if (ctx.style.display === 'block' && !e.target.closest('#ctxMenu') && !e.target.closest('[data-more]') && !e.target.closest('[data-omore]')) closeCtx(); });
+$('olRobots').parentElement.parentElement.addEventListener('click', e => {
+  const m = e.target.closest('[data-omore]');
+  if (m) { e.stopPropagation(); const [k, n] = m.dataset.omore.split(':'); if (ctx.dataset.id == n && ctx.dataset.kind === k && ctx.style.display === 'block') closeCtx(); else openCtx(Number(n), m, k); return; }
+  const r = e.target.closest('[data-okind]'); if (!r) return;
+  const n = Number(r.dataset.oid);
+  if (r.dataset.okind === 'robot') select('robot:' + n);
+  else { const c = camData(n); select(c && c.mount !== 'none' ? 'camera:' + n : null); if (!c || c.mount === 'none') activateCam(n); }
 });
+document.addEventListener('dblclick', e => {
+  const r = e.target.closest && e.target.closest('[data-okind]'); if (!r) return;
+  if (r.dataset.okind === 'robot') { activateRobot(Number(r.dataset.oid)); openSection('robot'); } else { activateCam(Number(r.dataset.oid)); openSection('cam'); }
+});
+// menus: header preset / add, outliner + buttons
+function closeMenus(except){ document.querySelectorAll('.menu.show').forEach(m => { if (m !== except) m.classList.remove('show'); }); }
+$('presetBtn').addEventListener('click', e => { e.stopPropagation(); const m = $('presetMenu'); closeMenus(m); m.classList.toggle('show'); updatePresetLabel(); });
+$('addTop').addEventListener('click', e => { e.stopPropagation(); const m = $('addMenuTop'); closeMenus(m); m.classList.toggle('show'); });
+document.querySelectorAll('[data-omenu]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const m = $(b.dataset.omenu); closeMenus(m); m.classList.toggle('show'); }));
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu') && !e.target.closest('#presetBtn') && !e.target.closest('#addTop') && !e.target.closest('[data-omenu]')) closeMenus(); });
+$('presetMenu').addEventListener('click', e => { const b = e.target.closest('[data-preset]'); if (!b) return; closeMenus(); applyPreset(b.dataset.preset); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-add]'); if (!b) return;
+  closeMenus();
+  const [k, v] = b.dataset.add.split(':');
+  if (k === 'robot') addRobot(v);
+  else if (k === 'cam') addCamera(v);
+  else addObjectUI(v);
+});
+function addObjectUI(t){
+  const n = S.objects.length;
+  const pos = t === 'worktable' ? [600, -1200 - (n % 3) * 300, 0] : [450 + (n % 3) * 90, -250 + (n % 5) * 120, 0];
+  const o = addObject(t, {pos});
+  select(o.id); markCustom(); renderOutliner();
+  if (t === 'board' && S.ghost.show) buildGhosts();
+}
 function renderGhostBtns(){
   $('ghostBtns').innerHTML = ghostPoses.map((_, i) => `<button data-i="${i}" class="${i === ghostActive ? 'on' : ''}">${i + 1}</button>`).join('');
 }
@@ -2577,10 +3076,19 @@ function initUI(){
     if (S.ee === 'board') buildEE();
     buildCamera(); buildGhosts(); syncUI(); layoutPip();
   });
-  bindSel('mountSel', () => S.mount, v => { S.mount = v; if (v === 'frame') S.frame.show = true; closePop(); buildCamera(); buildGhosts(); syncUI(); });
+  bindSel('mountSel', () => S.mount, v => {
+    if (!camData()) return;
+    if (v === 'hand') {
+      const rid = RI.get(camData().robotId) ? camData().robotId : (S.activeRobot ?? S.robots[0]?.id);
+      if (rid == null) { toast('손목에 달 로봇이 없어요. 먼저 로봇을 추가하세요.'); syncUI(); return; }
+      camData().robotId = rid;
+    }
+    S.mount = v; if (v === 'frame') S.frame.show = true; closePop(); buildCamera(); buildGhosts(); syncUI(); renderOutliner(); markCustom();
+  });
+  bindSel('camRobotSel', () => camData()?.robotId ?? '', v => { if (!camData()) return; camData().robotId = Number(v); buildCamera(); buildGhosts(); syncUI(); renderOutliner(); });
   bindRange('mOffX', 'mOffXn', () => S.hand.offX || 0, v => { S.hand.offX = v; placeCamera(); });
   bindRange('mOffY', 'mOffYn', () => S.hand.offY, v => { S.hand.offY = v; placeCamera(); });
-  for (const [id, k] of [['rbX', 'x'], ['rbY', 'y'], ['rbYaw', 'yaw']]) bindNum(id, () => S.robotPose[k], v => { S.robotPose[k] = v; updateRobotBase(); if (selected === 'robot') proxyFromRobot(); });
+  for (const [id, k] of [['rbX', 'x'], ['rbY', 'y'], ['rbZ', 'z'], ['rbYaw', 'yaw']]) bindNum(id, () => S.robotPose[k] || 0, v => { if (!hasRobot()) return; S.robotPose[k] = v; updateRobotBase(); if (selKind() === 'robot') proxyFromRobot(); });
   bindRange('mOffZ', 'mOffZn', () => S.hand.offZ, v => { S.hand.offZ = v; placeCamera(); });
   bindRange('mTilt', 'mTiltn', () => S.hand.tilt, v => { S.hand.tilt = v; placeCamera(); });
   seg('rollSeg', () => S.mount === 'frame' ? S.frame.yaw : S.hand.roll, v => { if (S.mount === 'frame') S.frame.yaw = Number(v); else S.hand.roll = Number(v); placeCamera(); });
@@ -2615,7 +3123,7 @@ function initUI(){
   $('capColor').addEventListener('input', e => setBodyColor(e.target.value));
   seg('capPreset', () => R.caps ? S.capColor : S.indBody, v => setBodyColor(v));
   bindSel('robotSel', () => S.robot, v => switchRobot(v));
-  bindChk('robotShow', () => S.robotShow, v => { S.robotShow = v; robotRoot.visible = v; dirty = true; });
+  bindChk('robotShow', () => S.robotShow, v => { S.robotShow = v; applyRobotVisible(); if (!v && selKind() === 'robot') select(null); });
 
   bindChk('ghostShow', () => S.ghost.show, v => { S.ghost.show = v; ghostActive = -1; buildGhosts(); });
   seg('ghostNSeg', () => S.ghost.n, v => { S.ghost.n = Number(v); ghostActive = -1; buildGhosts(); updateSummaries(); });
@@ -2633,14 +3141,13 @@ function initUI(){
   document.querySelectorAll('[data-scale-menu]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); $('scaleMenu').classList.toggle('show'); refreshScale(); }));
   $('scaleMenu').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; S.exp.scale = Number(b.dataset.sc); refreshScale(); $('scaleMenu').classList.remove('show'); });
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#scaleMenu') && !e.target.closest('[data-scale-menu]')) $('scaleMenu').classList.remove('show'); });
-  bindRange('shadowOp', 'shadowOpN', () => Math.round(S.view.shadowOp * 100), v => { S.view.shadowOp = clamp(v, 0, 100) / 100; shadowPlane.material.opacity = S.view.shadowOp; dirty = true; });
+  bindRange('shadowOp', 'shadowOpN', () => Math.round(S.view.shadowOp * 100), v => { S.view.shadowOp = clamp(v, 0, 100) / 100; shadowPlane.material.opacity = S.view.shadowOp * 0.45; dirty = true; });
   bindChk('expTransparent', () => S.exp.transparent, v => { S.exp.transparent = v; });
   bindChk('expPip', () => S.exp.pip, v => { S.exp.pip = v; });
   bindChk('expGizmo', () => S.exp.gizmo, v => { S.exp.gizmo = v; });
   $('btnExport2').onclick = () => exportPNG(false);
   $('btnCopy').onclick = () => exportPNG(true);
 
-  document.querySelectorAll('#scenarios button').forEach(b => b.onclick = () => applyScenario(b.dataset.s));
   $('viewBar').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.p) { setPov(false); setProj(b.dataset.p); }
@@ -2648,7 +3155,12 @@ function initUI(){
   });
   $('tMove').onclick = () => setTcMode('translate');
   $('tRot').onclick = () => setTcMode('rotate');
-  document.querySelectorAll('.sec>h2').forEach(h => h.onclick = () => h.parentElement.classList.toggle('closed'));
+  document.querySelectorAll('.sec>h2').forEach(h => h.onclick = () => {
+    const sec = h.parentElement, opening = sec.classList.contains('closed');
+    document.querySelectorAll('.sec').forEach(x => x.classList.toggle('closed', opening ? x !== sec : true));
+    closePop();
+  });
+  document.querySelectorAll('.sec').forEach((x, i) => x.classList.toggle('closed', i !== 0));
 
   // slots
   $('slotSel').innerHTML = [1, 2, 3, 4, 5].map(i => `<option value="${i}">슬롯 ${i}</option>`).join('');
@@ -2661,15 +3173,15 @@ function initUI(){
   $('jsonFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { deserialize(JSON.parse(await f.text())); toast('장면을 가져왔어요'); } catch (err) { toast('파일을 읽지 못했어요'); } e.target.value = ''; };
 
   window.addEventListener('keydown', e => {
-    if (e.target.matches('input,select,textarea')) return;
+    if (e.target.matches?.('input,select,textarea')) return;
     const k = e.key.toLowerCase();
     if (k === 'escape' && ctx.style.display === 'block') closeCtx();
     else if (k === 'escape' && pop.classList.contains('show')) closePop();
     else if (k === 'escape') { select(null); setTcpDrag(false); }
     else if (k === 'w') setTcMode('translate');
     else if (k === 'e') setTcMode('rotate');
-    else if ((k === 'delete' || k === 'backspace') && selected != null) removeObject(selected);
-    else if ((e.ctrlKey || e.metaKey) && k === 'd' && selected != null) { e.preventDefault(); const o = S.objects.find(x => x.id === selected); if (o) dupObject(o); }
+    else if ((k === 'delete' || k === 'backspace') && selected != null) { const sk = selKind(), n = selId(); if (sk === 'robot') deleteRobot(n); else if (sk === 'camera' || sk === 'frame') deleteCamera(n); else removeObject(selected); }
+    else if ((e.ctrlKey || e.metaKey) && k === 'd' && selected != null) { e.preventDefault(); const sk = selKind(), n = selId(); if (sk === 'robot') duplicateRobot(n); else if (sk === 'camera' || sk === 'frame') duplicateCamera(n); else { const o = S.objects.find(x => x.id === selected); if (o) dupObject(o); } }
     else if (k === 'p') exportPNG(false);
   });
 }
@@ -2677,16 +3189,28 @@ function initUI(){
 function serialize(){
   return {v:1, S: JSON.parse(JSON.stringify(S)), cam: {p: perspCam.position.toArray(), t: controls.target.toArray()}};
 }
+function migrateState(o){
+  // older saves kept one robot and one camera as flat fields
+  if (Array.isArray(o.robots)) return o;
+  const def = ROBOTS[o.robot === 'indL' ? 'ind' : o.robot] || ROBOTS.ur5e;
+  o.robots = [{id: 1, type: def.id, pose: {x: 0, y: 0, z: 0, yaw: 0, ...(o.robotPose || {})}, q: o.q || def.home.slice(), ee: o.ee || 'none', gripOpen: o.gripOpen ?? 40, show: o.robotShow !== false}];
+  if (def.id === 'ind' && !(o.robotPose && (o.robotPose.x || o.robotPose.y))) o.robots[0].pose.x = -1050;
+  o.cameras = o.mount === 'none' ? [] : [{id: 1, model: o.model || '250S', mount: o.mount || 'hand', robotId: 1, hand: {...defaultHand(), ...(o.hand || {})}, frame: {...defaultFrame(), ...(o.frame || {})}, fov: {...defaultFov(), ...(o.fov || {})}}];
+  o.activeRobot = 1; o.activeCam = o.cameras.length ? 1 : null;
+  ['robot', 'robotPose', 'q', 'ee', 'gripOpen', 'robotShow', 'model', 'mount', 'hand', 'frame', 'fov'].forEach(k => delete o[k]);
+  return o;
+}
 function deserialize(d){
   if (!d || !d.S) throw new Error('bad');
-  const base = DEFAULT_STATE();
-  S = {...base, ...d.S, hand: {...base.hand, ...d.S.hand}, frame: {...base.frame, ...d.S.frame}, fov: {...base.fov, ...d.S.fov}, ghost: {...base.ghost, ...d.S.ghost}, view: {...base.view, ...d.S.view}, exp: {...base.exp, ...d.S.exp}, jog: {...base.jog, ...d.S.jog}, robotPose: {...base.robotPose, ...(d.S.robotPose || {})}};
+  const base = DEFAULT_STATE(), o = migrateState(JSON.parse(JSON.stringify(d.S)));
+  o.cameras.forEach(c => { c.hand = {...defaultHand(), ...c.hand}; c.frame = {...defaultFrame(), ...c.frame}; c.fov = {...defaultFov(), ...c.fov}; });
+  S = installProxies({...base, ...o, ghost: {...base.ghost, ...o.ghost}, view: {...base.view, ...o.view}, exp: {...base.exp, ...o.exp}, jog: {...base.jog, ...o.jog}});
   select(null); setTcpDrag(false);
   rebuildEverything(true);
-  applyQ(S.q);
+  if (hasRobot()) applyQ(S.q);
   if (d.cam) { perspCam.position.fromArray(d.cam.p); controls.target.fromArray(d.cam.t); controls.update(); }
-  document.querySelectorAll('#scenarios button').forEach(b => b.classList.toggle('on', b.dataset.s === S.scenario));
-  syncUI(); renderObjList(); renderProps();
+  updatePresetLabel();
+  syncUI(); renderObjList(); renderProps(); renderOutliner();
 }
 
 /* overlay scrollbar for the side panel: takes no width, shows only while scrolling */
@@ -2715,17 +3239,16 @@ function deserialize(d){
 })();
 
 /* ============================================================ boot */
-setRobot('ur5e');
 initUI();
 new ResizeObserver(resize).observe(mainEl);
 resize();
 let restored = false;
-try { const a = localStorage.getItem('copick-scene-auto'); if (a) { deserialize(JSON.parse(a)); restored = true; } } catch (e) { restored = false; }
+try { const a = localStorage.getItem('copick-scene-auto-v3') || localStorage.getItem('copick-scene-auto-v2'); if (a) { deserialize(JSON.parse(a)); restored = true; } } catch (e) { console.warn('autosave restore failed', e); restored = false; }
 if (!restored) applyScenario('hand');
 setTcMode('translate');
 let lastSaved = '';
-setInterval(() => { try { const s = JSON.stringify(serialize()); if (s !== lastSaved) { localStorage.setItem('copick-scene-auto', s); lastSaved = s; } } catch (e) {} }, 2000);
-window.__app = {S: () => S, perspCam, controls, tool0, THREE, applyScenario, viewPreset, exportPNG, setPov, aimCamera, fk, ikSolve};
+setInterval(() => { try { const s = JSON.stringify(serialize()); if (s !== lastSaved) { localStorage.setItem('copick-scene-auto-v3', s); lastSaved = s; } } catch (e) {} }, 2000);
+window.__app = {applyView, get S(){ return S; }, get selected(){ return selected; }, perspCam, controls, THREE, addRobot, addCamera, select, RI, CI, applyPreset, applyScenario, viewPreset, exportPNG, setPov, aimCamera, fk, ikSolve};
 loop();
 
 </script>
