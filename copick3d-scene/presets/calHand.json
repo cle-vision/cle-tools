@@ -1,0 +1,139 @@
+{
+ "v": 1,
+ "S": {
+  "scenario": "calHand",
+  "robots": [
+   {
+    "id": 1,
+    "type": "ur5e",
+    "pose": {
+     "x": 0,
+     "y": 0,
+     "z": 0,
+     "yaw": 0
+    },
+    "q": [
+     -37.27,
+     -104.93,
+     103.84,
+     -88.91,
+     -90,
+     142.73
+    ],
+    "ee": "none",
+    "gripOpen": 40,
+    "show": true
+   }
+  ],
+  "cameras": [
+   {
+    "id": 1,
+    "model": "150S",
+    "mount": "hand",
+    "robotId": 1,
+    "hand": {
+     "offX": 0,
+     "offY": 95,
+     "offZ": 25,
+     "tilt": 0,
+     "roll": 0
+    },
+    "frame": {
+     "x": 500,
+     "y": 0,
+     "h": 560,
+     "w": 1000,
+     "d": 800,
+     "fh": 760,
+     "tilt": 0,
+     "yaw": 0,
+     "show": true,
+     "cx": 0,
+     "cy": 0
+    },
+    "fov": {
+     "style": "off",
+     "op": 0.35,
+     "near": false,
+     "focus": false,
+     "far": false,
+     "ray": false,
+     "proj": true,
+     "projOp": 0.65,
+     "projSide": "left",
+     "stripes": 28
+    }
+   }
+  ],
+  "activeRobot": 1,
+  "activeCam": 1,
+  "capColor": "#9aa3ad",
+  "indBody": "#e3e6ea",
+  "objects": [
+   {
+    "id": 8,
+    "type": "board",
+    "p": {
+     "w": 200,
+     "pattern": "checker",
+     "cols": 9,
+     "rows": 7
+    },
+    "pos": [
+     480,
+     0,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     -90
+    ]
+   }
+  ],
+  "ghost": {
+   "show": true,
+   "n": 36,
+   "tilt": 21,
+   "pattern": "checker",
+   "layout": "cross",
+   "op": 0.15,
+   "center": null
+  },
+  "view": {
+   "shadowOp": 0.1,
+   "bg": "studio",
+   "grid": true,
+   "table": false,
+   "axes": false,
+   "labels": false,
+   "shadow": true,
+   "pip": false,
+   "fov": 35,
+   "proj": "persp"
+  },
+  "exp": {
+   "size": "screen",
+   "scale": 2,
+   "transparent": false,
+   "pip": false,
+   "gizmo": true
+  },
+  "jog": {
+   "frame": "tool",
+   "step": 5
+  }
+ },
+ "cam": {
+  "p": [
+   -0.5665000000000001,
+   -0.007699999999999934,
+   2.5875999999999992
+  ],
+  "t": [
+   0.2398,
+   -0.0071,
+   0.22610000000000002
+  ]
+ }
+}

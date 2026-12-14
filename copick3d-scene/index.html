@@ -106,6 +106,7 @@ main{position:relative;overflow:hidden}
 .vbar button:hover{color:var(--txt);background:var(--chip)}
 .vbar button.on{background:var(--txt);color:#fff}
 .vbar .sep{width:1px;background:var(--line);margin:4px 2px}
+.vbar button.ic{padding:6px 8px;display:flex;align-items:center;justify-content:center}
 #pipFrame{position:absolute;right:14px;bottom:14px;border:2px solid #fff;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
 #pipFrame span{position:absolute;left:8px;top:6px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #guide{position:absolute;border:1.5px dashed rgba(226,84,43,.9);pointer-events:none;display:none;box-shadow:0 0 0 9999px rgba(20,24,30,.22)}
@@ -225,6 +226,7 @@ aside>.sec{flex:none}
 .hbtn:hover{border-color:#b9bfc7}
 .caret{display:inline-block;width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:2px}
 .msep{height:1px;background:var(--line2);margin:4px 6px}
+.mnote{padding:8px 10px;font-size:11.5px;color:var(--muted);line-height:1.45;max-width:260px}
 .menu{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:70;min-width:260px;background:#fff;border:1px solid var(--line2);border-radius:12px;box-shadow:0 12px 36px rgba(20,25,35,.18);padding:6px}
 header .menu{left:auto;right:0}
 .menu.show{display:block}
@@ -270,16 +272,7 @@ header .menu{left:auto;right:0}
   <h1>CoPick3D 장면 구성기<small>Robot Vision Scene</small></h1>
   <div class="hmenu">
     <button class="hbtn" id="presetBtn" aria-haspopup="true"><span class="hk">프리셋</span><b id="presetLabel">핸드아이</b><span class="caret"></span></button>
-    <div class="menu" id="presetMenu">
-      <div class="mh">장면 프리셋 — 지금 장면을 바꿔요</div>
-      <button data-preset="empty">빈 공간<small>로봇·카메라 없이 처음부터 구성</small></button>
-      <div class="msep"></div>
-      <button data-preset="hand">핸드아이<small>로봇 손목 카메라 + 빈 피킹</small></button>
-      <button data-preset="handGrip">핸드아이 + 그리퍼<small>손목 카메라와 2지 그리퍼</small></button>
-      <button data-preset="bird">버드아이<small>프레임 고정 카메라 + 로봇 피킹</small></button>
-      <button data-preset="calHand">캘리브레이션 · 핸드아이<small>테이블 위 보드를 여러 자세로 촬영</small></button>
-      <button data-preset="calBird">캘리브레이션 · 버드아이<small>로봇이 든 보드를 고정 카메라로 촬영</small></button>
-    </div>
+    <div class="menu" id="presetMenu">    </div>
   </div>
   <div class="hmenu">
     <button class="btn pri" id="addTop" aria-haspopup="true">＋ 추가<span class="caret"></span></button>
@@ -523,7 +516,9 @@ header .menu{left:auto;right:0}
     <span class="sep"></span>
     <button data-p="persp">원근</button><button data-p="ortho">평행</button>
     <span class="sep"></span>
-    <button data-v="fit">전체 맞춤</button>
+    <button class="ic" data-zoom="out" title="축소" aria-label="축소"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button class="ic" data-zoom="in" title="확대" aria-label="확대"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8h9M8 3.5v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button class="ic" data-v="fit" title="전체 맞춤" aria-label="전체 맞춤"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg></button>
   </div>
   <div class="toast" id="toast"></div>
 </main>
@@ -2108,7 +2103,7 @@ const ITEMS = {
     const g = new THREE.Group(); g.add(m); g.userData.r = r; g.userData.hh = h; return g;
   },
 };
-const FILL_TYPES = {none:'없음', bolt:'볼트', nut:'너트', bolt3:'볼트 3종 (은·흑·동)', nut3:'너트 3종 (은·흑·동)', can:'캔', gear:'기어', bracket:'브래킷', box:'작은 박스', cylinder:'원기둥'};
+const FILL_TYPES = {none:'없음', bolt:'볼트', boltS:'볼트 (은색)', boltB:'볼트 (흑색)', boltC:'볼트 (동색)', bolt3:'볼트 3종 (은·흑·동)', nut:'너트', nutS:'너트 (은색)', nutB:'너트 (흑색)', nutC:'너트 (동색)', nut3:'너트 3종 (은·흑·동)', can:'캔', gear:'기어', bracket:'브래킷', box:'작은 박스', cylinder:'원기둥'};
 function fillItem(type, rnd, colorIdx){
   const palette = ['#d23c3c', '#2f6fde', '#f0a020', '#2fa36b', '#7b5cd6'];
   if (type === 'box') return ITEMS.box({w:90, l:70, h:50, mat: shared('fillBox', () => stdMat('#c8a26b', 0, 0.85))});
@@ -2117,6 +2112,9 @@ function fillItem(type, rnd, colorIdx){
   if (type === 'gear') return ITEMS.gear({d:70, t:14});
   if (type === 'bracket') return ITEMS.bracket({s:50});
   if (type === 'nut') return ITEMS.nut({s:28});
+  const one = {S: 'silver', B: 'black', C: 'copper'}[type.slice(-1)];
+  if (/^bolt[SBC]$/.test(type)) return ITEMS.bolt({d: [10, 12, 14][Math.floor(rnd() * 3)], len: [40, 50, 60, 70, 80][Math.floor(rnd() * 5)], finish: one});
+  if (/^nut[SBC]$/.test(type)) return ITEMS.nut({s: [24, 28, 32][Math.floor(rnd() * 3)], finish: one});
   const fin = ['silver', 'black', 'copper'][colorIdx % 3];
   if (type === 'nut3') return ITEMS.nut({s: [24, 28, 32][Math.floor(rnd() * 3)], finish: fin});
   if (type === 'bolt3') return ITEMS.bolt({d: [10, 12, 14][Math.floor(rnd() * 3)], len: [40, 50, 60, 70, 80][Math.floor(rnd() * 5)], finish: fin});
@@ -2514,7 +2512,8 @@ function buildGhosts(mask = null){
   if (S.mount === 'hand') {
     const b = calibBoard();
     if (!b) { $('ghostWarn').textContent = '캘리 보드 대상을 추가하면 촬영 포즈가 생성돼요.'; renderGhostBtns(); return; }
-    const bg = objMeshes.get(b.id); bg.updateMatrixWorld(true);
+    const bg = objMeshes.get(b.id); if (!bg) { renderGhostBtns(); return; }   // objects not built yet (scene load); rebuilt right after
+    bg.updateMatrixWorld(true);
     const bM = bg.matrixWorld.clone();
     const C = new THREE.Vector3(0, 0, 0.006).applyMatrix4(bM);
     const bx = new THREE.Vector3().setFromMatrixColumn(bM, 0), bz = new THREE.Vector3().setFromMatrixColumn(bM, 2);
@@ -2850,6 +2849,22 @@ function syncOrthoFromPersp(){
   orthoCam.position.copy(perspCam.position); orthoCam.quaternion.copy(perspCam.quaternion);
   orthoCam.updateProjectionMatrix();
 }
+// zoom by dollying the view camera toward the orbit target (ortho follows the perspective distance)
+let zoomAnim = 0;
+function zoomBy(f){
+  cancelAnimationFrame(zoomAnim);
+  const t = controls.target, start = perspCam.position.clone(), off = start.clone().sub(t), d0 = off.length();
+  const d1 = clamp(d0 * f, controls.minDistance || 0.05, controls.maxDistance === Infinity ? 60 : controls.maxDistance), t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / 180), e = 1 - Math.pow(1 - k, 3);
+    perspCam.position.copy(t).addScaledVector(off.clone().normalize(), d0 + (d1 - d0) * e);
+    controls.update(); syncOrthoFromPersp(); dirty = true;
+    if (k < 1) zoomAnim = requestAnimationFrame(step);
+  };
+  zoomAnim = requestAnimationFrame(step);
+}
+// trackpads send many tiny wheel steps: zoom faster for those, keep the mouse wheel as it is
+canvas.addEventListener('wheel', e => { controls.zoomSpeed = (Math.abs(e.deltaY) < 40 && e.deltaMode === 0) ? 3.2 : 1; }, {capture: true, passive: true});
 function setProj(p){
   S.view.proj = p;
   activeCam = p === 'ortho' ? orthoCam : perspCam;
@@ -3105,13 +3120,7 @@ function aimSelectedOrFirst(){
   if (!o) { toast('조준할 대상이 없어요'); return; }
   aimCamera(aimPoint(o));
 }
-function poseForScenario(){
-  if (!hasRobot()) return;
-  const key = S.scenario, H = R.home;
-  if (['bird', 'handGrip', 'calBird', 'calHand'].includes(key)) applyQ(robotData().q.slice());   // saved preset poses
-  else if (key === 'hand' && S.objects[0]) aimCamera(aimPoint(S.objects[0]), {prefer: H});
-  else applyQ(H);
-}
+function poseForScenario(){ if (hasRobot()) applyQ(R.home); }
 function switchRobot(id){
   if (!hasRobot()) return;
   if (selKind() === 'robot') select(null);
@@ -3192,79 +3201,69 @@ function duplicateCamera(id){
   S.cameras.push(c); createCamInst(c); activateCam(c.id, {ui:false}); buildCamera(); activateCam(c.id); markCustom(); select('camera:' + c.id);
 }
 let undoState = null;
-const PRESETS = {empty:'빈 공간', hand:'핸드아이', handGrip:'핸드아이 + 그리퍼', bird:'버드아이', calHand:'캘리브레이션 · 핸드아이', calBird:'캘리브레이션 · 버드아이', custom:'사용자 구성'};
-function updatePresetLabel(){ const el = $('presetLabel'); if (el) el.textContent = PRESETS[S.scenario] || '사용자 구성'; document.querySelectorAll('#presetMenu [data-preset]').forEach(b => b.classList.toggle('on', b.dataset.preset === S.scenario)); }
-function applyPreset(key){
-  const before = JSON.stringify(serialize());
-  applyScenario(key);
-  undoState = before;
-  toastAction(`'${PRESETS[key]}' 프리셋을 불러왔어요`, '되돌리기', () => { if (undoState) { deserialize(JSON.parse(undoState)); undoState = null; toast('이전 장면으로 되돌렸어요'); } });
+/* ---------- scene presets: built-in empty scene + scenes loaded from presets/index.json (exported scene files) */
+let PRESET_LIST = [];                       // [{id, label, desc, file, sep, default}]
+const PRESET_CACHE = new Map();
+let presetsState = 'loading';               // loading | ok | error
+function presetLabel(id){ if (id === 'empty') return '빈 공간'; const p = PRESET_LIST.find(x => x.id === id); return p ? p.label : null; }
+function updatePresetLabel(){
+  const el = $('presetLabel'); if (el) el.textContent = presetLabel(S.scenario) || '사용자 구성';
+  document.querySelectorAll('#presetMenu [data-preset]').forEach(b => b.classList.toggle('on', b.dataset.preset === S.scenario));
 }
+const escHtml = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+function renderPresetMenu(){
+  const items = PRESET_LIST.map(p => `${p.sep ? '<div class="msep"></div>' : ''}<button data-preset="${escHtml(p.id)}">${escHtml(p.label)}${p.desc ? `<small>${escHtml(p.desc)}</small>` : ''}</button>`).join('');
+  const msg = presetsState === 'loading' ? '<div class="mnote">프리셋 목록을 불러오는 중…</div>'
+    : presetsState === 'error' ? '<div class="mnote">presets/index.json 을 읽지 못했어요. 웹 주소(GitHub Pages 등)로 열어야 프리셋 파일을 읽을 수 있어요.</div>' : '';
+  $('presetMenu').innerHTML = '<div class="mh">장면 프리셋 — 지금 장면을 바꿔요</div><button data-preset="empty">빈 공간<small>로봇·카메라 없이 처음부터 구성</small></button><div class="msep"></div>' + items + msg;
+  updatePresetLabel();
+}
+async function loadPresetList(){
+  try {
+    const r = await fetch('presets/index.json', {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    PRESET_LIST = (j.presets || []).filter(p => p && p.id && p.file && p.id !== 'empty');
+    presetsState = 'ok';
+  } catch (e) { console.warn('preset list', e); PRESET_LIST = []; presetsState = 'error'; }
+  renderPresetMenu();
+  return PRESET_LIST;
+}
+async function fetchPreset(p){
+  if (PRESET_CACHE.has(p.id)) return PRESET_CACHE.get(p.id);
+  const r = await fetch('presets/' + p.file, {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status);
+  const d = await r.json(); if (!d || !d.S) throw new Error('not a scene file');
+  PRESET_CACHE.set(p.id, d); return d;
+}
+async function loadPresetScene(p){
+  const d = JSON.parse(JSON.stringify(await fetchPreset(p)));
+  const keepExp = S.exp;
+  deserialize(d);
+  S.exp = keepExp; S.scenario = p.id;
+  updatePresetLabel(); syncUI();
+}
+async function applyPreset(key){
+  const before = JSON.stringify(serialize());
+  const label = presetLabel(key) || key;
+  try {
+    if (key === 'empty') applyScenario('empty');
+    else { const p = PRESET_LIST.find(x => x.id === key); if (!p) throw new Error('unknown preset'); await loadPresetScene(p); }
+  } catch (e) { console.warn('preset', e); toast(`'${label}' 프리셋 파일을 읽지 못했어요`); return; }
+  undoState = before;
+  toastAction(`'${label}' 프리셋을 불러왔어요`, '되돌리기', () => { if (undoState) { deserialize(JSON.parse(undoState)); undoState = null; toast('이전 장면으로 되돌렸어요'); } });
+}
+// the only scene built in code: an empty floor with the grid
 function applyScenario(key){
   const keepView = {...S.view}, keepExp = S.exp, keepJog = S.jog, keepCap = S.capColor, keepInd = S.indBody, keepPattern = S.ghost.pattern;
-  const robotType = ['bird', 'handGrip', 'calBird', 'calHand'].includes(key) ? 'ur5e' : robotData()?.type || 'ur5e', prevCam = camData();
-  const prevScenario = S.scenario;
-  const model = (key === 'bird' || key === 'calBird') ? '610S' : (key === 'handGrip' || key === 'calHand') ? '150S' : prevCam && prevCam.model !== '610S' ? prevCam.model : '250S', keepFov = prevCam ? JSON.parse(JSON.stringify(prevCam.fov)) : defaultFov();
   select(null); setTcpDrag(false);
   S = installProxies(DEFAULT_STATE());
   Object.assign(S.view, keepView); S.exp = keepExp; S.jog = keepJog; S.capColor = keepCap; S.indBody = keepInd; S.ghost.pattern = keepPattern;
-  S.scenario = key;
-  if (key === 'empty') { S.view.table = false; S.view.grid = true; }
-  const OWN_VIEW = ['bird', 'handGrip', 'calBird', 'calHand'];
-  if (OWN_VIEW.includes(prevScenario) && !OWN_VIEW.includes(key)) { S.view.table = false; S.view.grid = true; }
+  S.scenario = 'empty';
+  S.view.table = false; S.view.grid = true;
   S.objects = [];
-  if (key !== 'empty') {
-    const def = ROBOTS[robotType] || ROBOTS.ur5e;
-    S.robots.push({id: 1, type: def.id, pose: {x: def.id === 'ind' ? -1050 : 0, y: 0, z: 0, yaw: 0}, q: def.home.slice(), ee: 'none', gripOpen: 40, show: true});
-    S.cameras.push({id: 1, model, mount: 'hand', robotId: 1, hand: defaultHand(), frame: defaultFrame(), fov: keepFov});
-    S.activeRobot = 1; S.activeCam = 1;
-    const md = modelById(model), fd = md.pts[1].d;
-    const autoFrame = (extra = 0) => {
-      S.frame.h = Math.round(fd + 60 + extra);
-      S.frame.fh = Math.round(S.frame.h + md.size[1] + 60);
-      S.frame.w = Math.max(900, md.size[0] + 500);
-      S.frame.d = 800;
-    };
-    if (key === 'hand') {
-      S.mount = 'hand'; S.ee = 'none'; S.hand = {offX: 0, offY: 60 + md.size[3] / 2, offZ: 25, tilt: 0, roll: 0};
-      addObject('bin', {pos: [520, 0, 0], p: {fill: 'bolt', count: 45}});
-    } else if (key === 'handGrip') {
-      S.mount = 'hand'; S.ee = 'grip'; S.hand = {offX: 0, offY: 110, offZ: 100, tilt: 0, roll: 0};
-      S.view.table = true; S.view.grid = false; S.view.shadowOp = 0.1; S.view.pip = false;
-      Object.assign(S.robots[0], {pose: {x: -13, y: 5, z: 0, yaw: 0}, q: [-28, -98.57, 79.7, -71.13, -90, 144.87], ee: 'grip', gripOpen: 40});
-      addObject('bin', {pos: [593.5, 0, 0], p: {w: 600, l: 400, h: 100, color: '#1a3b70', fill: 'nut', count: 100, seed: 522598}});
-    } else if (key === 'bird') {
-      S.mount = 'frame'; S.ee = 'vac';
-      S.view.table = true; S.view.grid = false;
-      Object.assign(S.frame, {x: 450, y: 0, h: 1000, w: 2000, d: 1300, tilt: 0, cx: -90, cy: 40, fh: 1150, show: true});
-      Object.assign(S.robots[0], {pose: {x: -199, y: -21, z: 0, yaw: 0}, q: [-54.27, -93.22, 86.67, -83.44, -90, 215.73], ee: 'vac', gripOpen: 40});
-      addObject('bin', {pos: [479.6, 305.4, 0], p: {w: 600, l: 400, h: 100, color: '#1a3b70', fill: 'bolt', count: 50, seed: 7}});
-      addObject('bin', {pos: [336.3, -379.3, 0], p: {w: 200, l: 350, h: 80, color: '#c4c4c4', fill: 'bolt', count: 6, seed: 687061}});
-    } else if (key === 'calHand') {
-      S.mount = 'hand'; S.ee = 'none'; S.hand = {offX: 0, offY: 95, offZ: 25, tilt: 0, roll: 0};
-      Object.assign(S.robots[0], {pose: {x: 0, y: 0, z: 0, yaw: 0}, q: [-37.27, -104.93, 103.84, -88.91, -90, 142.73], ee: 'none', gripOpen: 40});
-      Object.assign(S.fov, {style: 'off', near: false, focus: false, far: false, ray: false, proj: true});
-      Object.assign(S.ghost, {show: true, n: 36, tilt: 21, pattern: 'checker', layout: 'cross', op: 0.15, center: null});
-      S.view.shadowOp = 0.1; S.view.grid = true; S.view.table = false; S.view.pip = false;
-      S.jog.frame = 'tool';
-      addObject('board', {pos: [480, 0, 0], rot: [0, 0, -90], p: {w: 200, pattern: 'checker', cols: 9, rows: 7}});
-    } else if (key === 'calBird') {
-      S.mount = 'frame'; S.ee = 'board';
-      Object.assign(S.frame, {x: 482, y: 0, h: 1002, w: 2000, d: 1300, fh: 1150, tilt: -20, yaw: 1, cx: 48, cy: 566, show: true});
-      Object.assign(S.robots[0], {pose: {x: -100, y: 0, z: 0, yaw: 0}, q: [-142.8, -115.56, -102.73, -86.1, -91.42, 227.89], ee: 'board', gripOpen: 40});
-      Object.assign(S.fov, {style: 'off', near: false, focus: false, far: false, ray: false, proj: true});
-      Object.assign(S.ghost, {show: true, n: 36, tilt: 40, layout: 'cross', op: 0.15, center: [500, 180, 300]});
-      S.view.shadowOp = 0.1; S.view.grid = true; S.view.table = false; S.view.pip = false;
-      S.jog.frame = 'tool';
-    }
-  }
   rebuildEverything(true);
-  poseForScenario();
   updatePresetLabel();
   syncUI(); renderObjList(); renderProps(); renderOutliner();
   viewPreset('iso');
-  const PRESET_VIEW = {bird: [[0.45, -4.5, 0.861], [0.45, 0, 0.591]], handGrip: [[2.2274, -2.8073, 2.1579], [0.3616, 0.0055, 0.3182]], calBird: [[0.4754, 5.1545, 0.5425], [0.482, 0, 0.5911]], calHand: [[-0.5665, -0.0077, 2.5876], [0.2398, -0.0071, 0.2261]]};
-  if (PRESET_VIEW[key]) { perspCam.position.set(...PRESET_VIEW[key][0]); controls.target.set(...PRESET_VIEW[key][1]); controls.update(); syncOrthoFromPersp(); dirty = true; }
 }
 function rebuildEverything(withObjects = true){
   [...RI.keys()].forEach(disposeRobotInst); [...CI.keys()].forEach(disposeCamInst);
@@ -3816,6 +3815,7 @@ function initUI(){
   $('viewBar').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.p) { setPov(false); setProj(b.dataset.p); }
+    else if (b.dataset.zoom) zoomBy(b.dataset.zoom === 'in' ? 0.8 : 1.25);
     else if (b.dataset.v) viewPreset(b.dataset.v);
   });
   $('tMove').onclick = () => setTcMode('translate');
@@ -3909,11 +3909,13 @@ new ResizeObserver(resize).observe(mainEl);
 resize();
 let restored = false;
 try { const a = localStorage.getItem('copick-scene-auto-v3') || localStorage.getItem('copick-scene-auto-v2'); if (a) { deserialize(JSON.parse(a)); restored = true; } } catch (e) { console.warn('autosave restore failed', e); restored = false; }
-if (!restored) applyScenario('hand');
+if (!restored) applyScenario('empty');
+renderPresetMenu();
+loadPresetList().then(list => { const def = list.find(p => p.default); if (!restored && def && S.scenario === 'empty' && !S.robots.length && !S.objects.length) loadPresetScene(def).catch(e => console.warn('default preset', e)); });
 setTcMode('translate');
 let lastSaved = '';
 setInterval(() => { try { const s = JSON.stringify(serialize()); if (s !== lastSaved) { localStorage.setItem('copick-scene-auto-v3', s); lastSaved = s; } } catch (e) {} }, 2000);
-window.__app = {applyView, moveTcpTo, tcpWorld, collisionCount, tryApplyQ, gotoGhost, get ghostPoses(){ return ghostPoses; }, get S(){ return S; }, get selected(){ return selected; }, perspCam, controls, THREE, addRobot, addCamera, select, RI, CI, applyPreset, applyScenario, viewPreset, exportPNG, setPov, aimCamera, fk, ikSolve};
+window.__app = {buildGhosts, serialize, applyView, moveTcpTo, tcpWorld, collisionCount, tryApplyQ, gotoGhost, get ghostPoses(){ return ghostPoses; }, get S(){ return S; }, get selected(){ return selected; }, perspCam, controls, THREE, addRobot, addCamera, select, RI, CI, applyPreset, applyScenario, viewPreset, exportPNG, setPov, aimCamera, fk, ikSolve};
 loop();
 
 </script>

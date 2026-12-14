@@ -1,0 +1,37 @@
+{
+  "_설명": "프리셋 목록. 장면 구성기에서 '장면 파일 내보내기'로 받은 JSON을 이 폴더에 넣고, 아래 presets에 한 줄을 추가하면 메뉴에 나타나요. 순서대로 표시되고, sep:true 이면 그 항목 위에 구분선이 그어져요. default:true 인 프리셋은 처음 열 때 불러와요.",
+  "presets": [
+    {
+      "id": "hand",
+      "label": "핸드아이",
+      "desc": "로봇 손목 카메라 + 빈 피킹",
+      "file": "hand.json",
+      "default": true
+    },
+    {
+      "id": "handGrip",
+      "label": "핸드아이 + 그리퍼",
+      "desc": "손목 카메라와 2지 그리퍼",
+      "file": "handGrip.json"
+    },
+    {
+      "id": "bird",
+      "label": "버드아이",
+      "desc": "프레임 고정 카메라 + 로봇 피킹",
+      "file": "bird.json"
+    },
+    {
+      "id": "calHand",
+      "label": "캘리브레이션 · 핸드아이",
+      "desc": "테이블 위 보드를 여러 자세로 촬영",
+      "file": "calHand.json",
+      "sep": true
+    },
+    {
+      "id": "calBird",
+      "label": "캘리브레이션 · 버드아이",
+      "desc": "로봇이 든 보드를 고정 카메라로 촬영",
+      "file": "calBird.json"
+    }
+  ]
+}

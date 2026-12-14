@@ -1,0 +1,122 @@
+{
+ "v": 1,
+ "S": {
+  "scenario": "calBird",
+  "robots": [
+   {
+    "id": 1,
+    "type": "ur5e",
+    "pose": {
+     "x": -100,
+     "y": 0,
+     "z": 0,
+     "yaw": 0
+    },
+    "q": [
+     -142.8,
+     -115.56,
+     -102.73,
+     -86.1,
+     -91.42,
+     227.89
+    ],
+    "ee": "board",
+    "gripOpen": 40,
+    "show": true
+   }
+  ],
+  "cameras": [
+   {
+    "id": 1,
+    "model": "610S",
+    "mount": "frame",
+    "robotId": 1,
+    "hand": {
+     "offX": 0,
+     "offY": 95,
+     "offZ": 25,
+     "tilt": 0,
+     "roll": 0
+    },
+    "frame": {
+     "x": 482,
+     "y": 0,
+     "h": 1002,
+     "w": 2000,
+     "d": 1300,
+     "fh": 1150,
+     "tilt": -20,
+     "yaw": 1,
+     "show": true,
+     "cx": 48,
+     "cy": 566
+    },
+    "fov": {
+     "style": "off",
+     "op": 0.35,
+     "near": false,
+     "focus": false,
+     "far": false,
+     "ray": false,
+     "proj": true,
+     "projOp": 0.65,
+     "projSide": "left",
+     "stripes": 28
+    }
+   }
+  ],
+  "activeRobot": 1,
+  "activeCam": 1,
+  "capColor": "#9aa3ad",
+  "indBody": "#e3e6ea",
+  "objects": [],
+  "ghost": {
+   "show": true,
+   "n": 36,
+   "tilt": 40,
+   "pattern": "checker",
+   "layout": "cross",
+   "op": 0.15,
+   "center": [
+    500,
+    180,
+    300
+   ]
+  },
+  "view": {
+   "shadowOp": 0.1,
+   "bg": "studio",
+   "grid": true,
+   "table": false,
+   "axes": false,
+   "labels": false,
+   "shadow": true,
+   "pip": false,
+   "fov": 35,
+   "proj": "persp"
+  },
+  "exp": {
+   "size": "screen",
+   "scale": 2,
+   "transparent": false,
+   "pip": false,
+   "gizmo": true
+  },
+  "jog": {
+   "frame": "tool",
+   "step": 5
+  }
+ },
+ "cam": {
+  "p": [
+   0.47539999999999943,
+   5.154499999999999,
+   0.5425000000000003
+  ],
+  "t": [
+   0.48199999999999993,
+   0,
+   0.5910999999999998
+  ]
+ }
+}
