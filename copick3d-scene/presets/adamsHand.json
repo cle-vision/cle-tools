@@ -1,0 +1,136 @@
+{
+ "v": 1,
+ "S": {
+  "scenario": "custom",
+  "robots": [
+   {
+    "id": 1,
+    "type": "ur5e",
+    "pose": {
+     "x": 118,
+     "y": -71,
+     "z": 0,
+     "yaw": 0
+    },
+    "q": [
+     18,
+     -128.5,
+     152.5,
+     -163.5,
+     -125.5,
+     201
+    ],
+    "ee": "hand",
+    "gripOpen": 40,
+    "show": true
+   }
+  ],
+  "cameras": [
+   {
+    "id": 1,
+    "model": "250S",
+    "mount": "hand",
+    "robotId": 1,
+    "hand": {
+     "offX": 0,
+     "offY": 95,
+     "offZ": 25,
+     "tilt": 0,
+     "roll": 0
+    },
+    "frame": {
+     "x": 600,
+     "y": 0,
+     "h": 510,
+     "w": 800,
+     "d": 800,
+     "fh": 700,
+     "tilt": 0,
+     "yaw": 0,
+     "show": true,
+     "cx": 0,
+     "cy": 0
+    },
+    "fov": {
+     "style": "off",
+     "op": 0.35,
+     "near": true,
+     "focus": true,
+     "far": true,
+     "ray": true,
+     "proj": true,
+     "projOp": 0.65,
+     "projSide": "left",
+     "stripes": 28
+    }
+   }
+  ],
+  "activeRobot": 1,
+  "activeCam": 1,
+  "capColor": "#9aa3ad",
+  "indBody": "#e3e6ea",
+  "objects": [
+   {
+    "id": 8,
+    "type": "handStand",
+    "p": {
+     "size": 100,
+     "pin": 30
+    },
+    "pos": [
+     884.9,
+     -28.4,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "ghost": {
+   "show": false,
+   "n": 36,
+   "tilt": 22,
+   "pattern": "checker",
+   "layout": "cross",
+   "op": 0.3
+  },
+  "view": {
+   "shadowOp": 0.18,
+   "bg": "studio",
+   "grid": false,
+   "table": true,
+   "axes": false,
+   "labels": false,
+   "shadow": true,
+   "pip": false,
+   "fov": 35,
+   "proj": "persp"
+  },
+  "exp": {
+   "size": "screen",
+   "scale": 2,
+   "transparent": false,
+   "pip": false,
+   "gizmo": true
+  },
+  "jog": {
+   "frame": "tool",
+   "step": 5
+  }
+ },
+ "cam": {
+  "p": [
+   0.3705238359100725,
+   -1.683331190860257,
+   0.40555328055229295
+  ],
+  "t": [
+   0.4375619853301568,
+   0.018203107494716195,
+   0.23683787164661368
+  ]
+ }
+}
