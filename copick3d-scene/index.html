@@ -4043,14 +4043,18 @@ function deserialize(d){
 initUI();
 new ResizeObserver(resize).observe(mainEl);
 resize();
+// URL로 프리셋 지정: ?preset=adamsHand (id 또는 메뉴 이름). 지정하면 자동 저장된 이전 장면 대신 그 프리셋으로 시작
+const URL_PRESET = (() => { try { return (new URLSearchParams(location.search).get('preset') || '').trim(); } catch (e) { return ''; } })();
 let restored = false;
-try { const a = localStorage.getItem('copick-scene-auto-v3') || localStorage.getItem('copick-scene-auto-v2'); if (a) { deserialize(JSON.parse(a)); restored = true; } } catch (e) { console.warn('autosave restore failed', e); restored = false; }
+if (!URL_PRESET) try { const a = localStorage.getItem('copick-scene-auto-v3') || localStorage.getItem('copick-scene-auto-v2'); if (a) { deserialize(JSON.parse(a)); restored = true; } } catch (e) { console.warn('autosave restore failed', e); restored = false; }
 if (!restored) applyScenario('empty');
 renderPresetMenu();
-loadPresetList().then(list => { const def = list.find(p => p.default); if (!restored && def && S.scenario === 'empty' && !S.robots.length && !S.objects.length) loadPresetScene(def).catch(e => console.warn('default preset', e)); });
+loadPresetList().then(list => { const want = URL_PRESET && list.find(p => p.id === URL_PRESET || p.label === URL_PRESET);
+  if (want) { loadPresetScene(want).catch(e => console.warn('url preset', e)); return; }
+  const def = list.find(p => p.default); if (!restored && def && S.scenario === 'empty' && !S.robots.length && !S.objects.length) loadPresetScene(def).catch(e => console.warn('default preset', e)); });
 setTcMode('translate');
 let lastSaved = '';
-setInterval(() => { try { const s = JSON.stringify(serialize()); if (s !== lastSaved) { localStorage.setItem('copick-scene-auto-v3', s); lastSaved = s; } } catch (e) {} }, 2000);
+if (!URL_PRESET) setInterval(() => { try { const s = JSON.stringify(serialize()); if (s !== lastSaved) { localStorage.setItem('copick-scene-auto-v3', s); lastSaved = s; } } catch (e) {} }, 2000);
 window.__app = {buildGhosts, serialize, applyView, moveTcpTo, tcpWorld, collisionCount, tryApplyQ, gotoGhost, get ghostPoses(){ return ghostPoses; }, get S(){ return S; }, get selected(){ return selected; }, perspCam, controls, THREE, addRobot, addCamera, select, RI, CI, applyPreset, applyScenario, viewPreset, exportPNG, setPov, aimCamera, fk, ikSolve};
 loop();
 
