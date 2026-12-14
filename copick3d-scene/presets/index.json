@@ -21,6 +21,12 @@
       "file": "bird.json"
     },
     {
+      "id": "adamsHand",
+      "label": "천지창조",
+      "desc": "로봇 손과 손 모형의 핀 결합",
+      "file": "adamsHand.json"
+    },
+    {
       "id": "calHand",
       "label": "캘리브레이션 · 핸드아이",
       "desc": "테이블 위 보드를 여러 자세로 촬영",
