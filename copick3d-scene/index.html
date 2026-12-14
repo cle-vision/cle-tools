@@ -123,6 +123,13 @@ main{position:relative;overflow:hidden}
 #projToggle.ortho .i-persp{display:none}
 #pipFrame{position:absolute;right:14px;bottom:14px;border:2px solid #fff;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
 #pipFrame span{position:absolute;left:8px;top:6px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#pipFrame select#pipMode{width:auto;height:auto;min-width:0;margin:0;box-shadow:none;font-size:11px;line-height:1.2;padding:3px 18px 3px 6px;border-radius:6px}
+#pipMode{position:absolute;right:6px;top:5px;pointer-events:auto;font:600 11px/1 inherit;font-family:inherit;color:#fff;background:rgba(20,22,26,.55);border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:3px 18px 3px 6px;appearance:none;-webkit-appearance:none;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%);background-position:calc(100% - 9px) 50%,calc(100% - 5px) 50%;background-size:4px 4px;background-repeat:no-repeat}
+#pipMode option{color:#111}
+#pipLegend{position:absolute;left:8px;right:8px;bottom:6px;display:none;align-items:center;gap:6px;font-size:10px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#pipLegend b{font-weight:600;white-space:nowrap}
+#pipLegend.mono i{background:linear-gradient(90deg,#f2f2f2,#1f1f1f)}
+#pipLegend i{flex:1;height:5px;border-radius:3px;background:linear-gradient(90deg,#7a0403,#f05b12,#fabc2a,#a4fc3c,#1ae4b6,#4686fb,#30123b)}
 #guide{position:absolute;border:1.5px dashed rgba(226,84,43,.9);pointer-events:none;display:none;box-shadow:0 0 0 9999px rgba(20,24,30,.22)}
 #guide span{position:absolute;left:6px;top:-22px;font-size:11px;font-weight:700;color:#b8401c;background:#fff;padding:2px 6px;border-radius:5px}
 .toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:var(--txt);color:#fff;padding:8px 14px;border-radius:9px;font-weight:600;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap}
@@ -519,7 +526,10 @@ header .menu{left:auto;right:0}
 <main id="main">
   <canvas id="c" tabindex="0"></canvas>
   <div id="guide"><span></span></div>
-  <div id="pipFrame"><span>CoPick3D 시점</span></div>
+  <div id="pipFrame"><span>CoPick3D 시점</span>
+    <select id="pipMode" aria-label="CoPick3D 시점 표시 방식"><option value="tex">Texture</option><option value="depth">Depth</option><option value="depthColor">거리 컬러매핑</option></select>
+    <div id="pipLegend"><b id="pipNear"></b><i></i><b id="pipFar"></b></div>
+  </div>
   <div class="tlbar" id="tlbar">
     <span id="tlName"></span>
     <button id="tMove" title="선택한 대상을 화살표 핸들로 옮겨요 (단축키 W)">이동 <span class="kbd">W</span></button>
@@ -614,7 +624,7 @@ const DEFAULT_STATE = () => ({
   capColor:'#9aa3ad', indBody:'#e3e6ea',
   objects:[],
   ghost:{show:false, n:36, tilt:22, pattern:'checker', layout:'cross', op:0.3},
-  view:{shadowOp:0.18, bg:'studio', grid:true, table:false, axes:false, labels:false, shadow:true, pip:true, fov:35, proj:'persp'},
+  view:{shadowOp:0.18, bg:'studio', grid:true, table:false, axes:false, labels:false, shadow:true, pip:true, pipMode:'tex', fov:35, proj:'persp'},
   exp:{size:'screen', scale:2, transparent:false, pip:false, gizmo:true},
   jog:{frame:'base', step:5},
 });
@@ -2054,7 +2064,8 @@ function rigCameraWorld(target){
   // OpenCV-style rig (+Z forward, +Y = image down) → three camera
   if (!camRig) return false;
   camRig.updateMatrixWorld(true);
-  const m = camRig.matrixWorld.clone().multiply(opticalMatrix()).multiply(new THREE.Matrix4().makeRotationX(Math.PI));
+  // Rz(π): the image's top edge is the camera body's top, so the view is not upside down
+  const m = camRig.matrixWorld.clone().multiply(opticalMatrix()).multiply(new THREE.Matrix4().makeRotationX(Math.PI)).multiply(new THREE.Matrix4().makeRotationZ(Math.PI));
   m.decompose(target.position, target.quaternion, target.scale);
   target.scale.set(1, 1, 1);
   target.updateMatrixWorld(true);
@@ -2993,6 +3004,11 @@ function layoutPip(){
   if (!show) return;
   const r = pipRect();
   Object.assign(el.style, {left: (r.x - 2) + 'px', bottom: (r.y - 2) + 'px', width: (r.w + 4) + 'px', height: (r.h + 4) + 'px', right: 'auto'});
+  const pm = ['depth', 'depthColor'].includes(S.view.pipMode) ? S.view.pipMode : 'tex', depth = pm !== 'tex';
+  $('pipMode').value = pm;
+  $('pipLegend').style.display = depth ? 'flex' : 'none';
+  $('pipLegend').classList.toggle('mono', pm === 'depth');
+  if (depth) { const rg = depthRange(); $('pipNear').textContent = Math.round(rg[0] * 1000) + ' mm'; $('pipFar').textContent = Math.round(rg[1] * 1000) + ' mm'; }
 }
 function layoutGuide(){
   const el = $('guide');
@@ -3049,6 +3065,69 @@ const CS = (() => {
 
 /* ============================================================ render loop */
 let dirty = true;
+/* CoPick view: texture (the scene as it looks) or depth point cloud (distance colour map within the model's Near..Far) */
+const depthMat = new THREE.ShaderMaterial({
+  uniforms: {uNear: {value: 0.3}, uFar: {value: 1.0}, uStep: {value: 3.0}, uDot: {value: 1.1}, uColor: {value: 1.0}},
+  vertexShader: `
+    #include <common>
+    varying float vDist;
+    void main(){
+      #include <begin_vertex>
+      #include <project_vertex>
+      vDist = -mvPosition.z;
+    }`,
+  fragmentShader: `
+    uniform float uNear, uFar, uStep, uDot, uColor;
+    varying float vDist;
+    vec3 turbo(float x){
+      x = clamp(x, 0.0, 1.0);
+      vec4 v4 = vec4(1.0, x, x * x, x * x * x); vec2 v2 = v4.zw * v4.z;
+      return vec3(
+        dot(v4, vec4(0.13572138, 4.61539260, -42.66032258, 132.13108234)) + dot(v2, vec2(-152.94239396, 59.28637943)),
+        dot(v4, vec4(0.09140261, 2.19418839, 4.84296658, -14.18503333)) + dot(v2, vec2(4.27729857, 2.82956604)),
+        dot(v4, vec4(0.10667330, 12.64194608, -60.58204836, 110.36276771)) + dot(v2, vec2(-89.90310912, 27.34824973)));
+    }
+    void main(){
+      float t = (vDist - uNear) / (uFar - uNear);
+      if (t < 0.0 || t > 1.0) discard;                      // outside the measuring range: no data
+      if (uColor < 0.5) { float g = mix(0.95, 0.12, t); gl_FragColor = vec4(vec3(g), 1.0); return; }   // mono depth map: near = bright
+      vec2 c = mod(gl_FragCoord.xy, uStep) - uStep * 0.5;   // sample grid -> point cloud look
+      if (length(c) > uDot) discard;
+      gl_FragColor = vec4(turbo(1.0 - t), 1.0);              // distance colour map: near = red, far = blue
+    }`,
+});
+// colour range: from the nearest thing in view to the floor, kept inside the model's measuring range (Near..Far)
+function depthRange(){
+  const md = modelById(S.model), vNear = md.pts[0].d / 1000 * 0.9, vFar = md.pts[md.pts.length - 1].d / 1000 * 1.08;
+  povCam.updateMatrixWorld(true);
+  const inv = povCam.matrixWorldInverse, v = new THREE.Vector3();
+  let lo = Infinity, hi = 0;
+  const visit = p => { v.copy(p).applyMatrix4(inv); const d = -v.z; if (d <= 0) return; const ndc = p.clone().project(povCam); if (Math.abs(ndc.x) > 1.2 || Math.abs(ndc.y) > 1.2) return; lo = Math.min(lo, d); hi = Math.max(hi, d); };
+  // floor (or table top) seen at the image centre and corners
+  for (const [x, y] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const o = povCam.position, dir = new THREE.Vector3(x, y, 0.5).unproject(povCam).sub(o).normalize();
+    if (dir.z < -1e-3) { const t = -o.z / dir.z; visit(o.clone().addScaledVector(dir, t)); }
+  }
+  objGroup.updateMatrixWorld(true);
+  objMeshes.forEach(g => { const b = new THREE.Box3().setFromObject(g); if (b.isEmpty()) return; for (let i = 0; i < 8; i++) visit(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)); });
+  if (!isFinite(lo)) return [vNear, vFar];
+  lo = Math.max(vNear, lo * 0.97); hi = Math.min(vFar, hi * 1.02);
+  if (hi - lo < 0.05) { const m = (lo + hi) / 2; lo = m - 0.025; hi = m + 0.025; }
+  return [lo, hi];
+}
+function renderPovView(pxRatio = 1){
+  const pm = S.view.pipMode;
+  if (pm !== 'depth' && pm !== 'depthColor') { renderer.render(scene, povCam); return; }
+  depthMat.uniforms.uColor.value = pm === 'depthColor' ? 1 : 0;
+  const rg = depthRange();
+  depthMat.uniforms.uNear.value = rg[0]; depthMat.uniforms.uFar.value = rg[1];
+  depthMat.uniforms.uStep.value = Math.max(2, Math.round(3 * pxRatio)); depthMat.uniforms.uDot.value = 1.0 * Math.max(1, pxRatio);
+  const bg = scene.background, gv = grid ? grid.visible : false, tv = tc.visible;
+  scene.background = new THREE.Color(0x0b0c0f); if (grid) grid.visible = false; tc.visible = false;
+  scene.overrideMaterial = depthMat;
+  renderer.render(scene, povCam);
+  scene.overrideMaterial = null; scene.background = bg; if (grid) grid.visible = gv; tc.visible = tv;
+}
 function renderFrame(){
   const w = mainEl.clientWidth, h = mainEl.clientHeight;
   renderer.setScissorTest(false);
@@ -3060,7 +3139,8 @@ function renderFrame(){
     const r = pipRect();
     renderer.setScissorTest(true);
     renderer.setScissor(r.x, r.y, r.w, r.h); renderer.setViewport(r.x, r.y, r.w, r.h);
-    renderer.render(scene, povCam);
+    renderPovView(renderer.getPixelRatio());
+    if (S.view.pipMode === 'depth' || S.view.pipMode === 'depthColor') { const rg = depthRange(); $('pipNear').textContent = Math.round(rg[0] * 1000) + ' mm'; $('pipFar').textContent = Math.round(rg[1] * 1000) + ' mm'; }
     renderer.setScissorTest(false);
   }
 }
@@ -3108,7 +3188,7 @@ async function exportPNG(toClipboard = false){
     lineMats.forEach(mm => mm.resolution.set(pw, ph));
     renderer.setSize(pw, ph, false); renderer.setViewport(0, 0, pw, ph);
     tc.visible = false;
-    renderer.render(scene, povCam);
+    renderPovView(k);
     const x = outW - pw - m, y = outH - ph - m;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 16 * k; ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.roundRect(x - 3 * k, y - 3 * k, pw + 6 * k, ph + 6 * k, 10 * k); ctx.fill(); ctx.restore();
@@ -3288,9 +3368,9 @@ async function fetchPreset(p){
 }
 async function loadPresetScene(p){
   const d = JSON.parse(JSON.stringify(await fetchPreset(p)));
-  const keepExp = S.exp;
+  const keepExp = S.exp, keepPip = S.view.pipMode;
   deserialize(d);
-  S.exp = keepExp; S.scenario = p.id;
+  S.exp = keepExp; S.scenario = p.id; S.view.pipMode = keepPip; layoutPip();
   updatePresetLabel(); syncUI();
 }
 async function applyPreset(key){
@@ -3863,6 +3943,8 @@ function initUI(){
   bindChk('expGizmo', () => S.exp.gizmo, v => { S.exp.gizmo = v; });
   $('btnExport2').onclick = () => exportPNG(false);
   $('btnCopy').onclick = () => exportPNG(true);
+  $('pipMode').addEventListener('change', e => { S.view.pipMode = e.target.value; layoutPip(); dirty = true; });
+  ['pointerdown', 'click', 'wheel'].forEach(ev => $('pipMode').addEventListener(ev, e => e.stopPropagation()));
 
   $('viewBar').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
