@@ -18,13 +18,14 @@
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
-  <!-- html2canvas for Image Export -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <!-- Google Fonts & Pretendard -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;600;700;900&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css" rel="stylesheet">
+  <!-- LINE Seed JP (일본어 명함 본문/주소) - @fontsource 버전 고정, 글자 구간별로 쪼개져 있어 쓰는 글자의 조각만 받아온다 -->
+  <link href="https://cdn.jsdelivr.net/npm/@fontsource/line-seed-jp@5.3.3/400.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@fontsource/line-seed-jp@5.3.3/700.css" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     /* 모바일 브라우저(iOS Safari 등)는 작은 글씨를 "가독성"을 위해 자동으로 확대(text-size-adjust)하는
@@ -53,15 +54,6 @@
       .card-dimension {
         max-width: 78%;
       }
-    }
-    /* Target scale card matching exact proportion - 90mm x 50mm(9:5) 비율을 그대로 반영 (height 153px는 기존 유지, width만 9:5 비율로 재계산) */
-    .card-inner-exact {
-      width: 275.4px;
-      height: 153px;
-      position: relative;
-      background: white;
-      overflow: hidden;
-      transform-origin: 0 0;
     }
   </style>
 </head>
@@ -146,74 +138,7 @@
       hq: { title: "클레로보틱스 본사", sub: "경영본부 · 기술연구소", line: "04778 서울 성동구 왕십리로 58, 513호" },
       lab: { title: "클레로보틱스 로보틱스센터", sub: "제품본부", line: "15847 경기 군포시 공단로 117, 1층" }
     };
-    // 일본어 명함용 - 근무지와 무관하게 항상 본사 주소만 일본어로 표기 (일본어 지원 임직원 전용)
-    const LOCATION_ADDRESS_JA = {
-      hq: {
-        titleJa: "本社", subJa: "（経営本部／技術研究所）",
-        linesJa: ["04778 ソウル特別市 城東区 往十里路 58", "往十里路 58 FORHU 511号-514号、 517号"]
-      }
-    };
-    // 좌측 이름/부서(파트)/직급 블록과 우측 연락처·주소 블록 사이의 레이아웃 상수.
-    // 부서(파트)명이 길어지면(예: "Growth Strategy | Procurement & Logistics") 텍스트가
-    // 우측 블록의 구분선(border-left)에 겹치거나 너무 붙어 보일 수 있어, 구분선 좌측에 5px의
-    // 여유 공간(버퍼)을 두고, 그 안에 들어가지 않으면 겹치지 않을 만큼만 폰트 크기를 줄인다.
-    const DEPT_LEFT_X = 14.51; // 좌측 이름/부서/직급 블록의 left 위치(px)
-    const INFO_BLOCK_X = 125.4; // 우측 연락처/주소 블록의 left 위치(px, 구분선이 시작되는 지점)
-    const DEPT_DIVIDER_BUFFER = 5; // 구분선 좌측에 확보할 여유 공간(px, 웹 미리보기 기준)
-    const DEPT_MAX_WIDTH = INFO_BLOCK_X - DEPT_DIVIDER_BUFFER - DEPT_LEFT_X; // ≈ 105.89px
-    const DEPT_MIN_FONT_SIZE = 4.2; // 너무 작아져 가독성이 떨어지지 않도록 하는 최소 폰트 크기(px)
-    let __measureCanvasCtx = null;
-    // 캔버스 2D context로 텍스트의 실제 렌더링 너비를 측정해, maxWidthPx를 넘으면 딱 맞는 만큼만 폰트 크기를 줄여 반환한다.
-    // (브라우저 레이아웃을 직접 두 번 렌더링/측정하는 대신 계산으로 처리 - 미리보기와 추출 이미지에 동일하게 적용된다)
-    function getFitFontSize(text, baseFontSizePx, maxWidthPx, fontWeight, fontFamily) {
-      if (!text) return baseFontSizePx;
-      try {
-        if (!__measureCanvasCtx) __measureCanvasCtx = document.createElement("canvas").getContext("2d");
-        __measureCanvasCtx.font = `${fontWeight} ${baseFontSizePx}px ${fontFamily}`;
-        const width = __measureCanvasCtx.measureText(text).width;
-        if (width <= maxWidthPx || width <= 0) return baseFontSizePx;
-        const scaled = baseFontSizePx * (maxWidthPx / width);
-        return Math.max(scaled, DEPT_MIN_FONT_SIZE);
-      } catch (e) {
-        return baseFontSizePx;
-      }
-    }
-    // 지정한 폰트로 실제 렌더링되는 텍스트의 너비(px)를 캔버스 2D context로 측정한다.
-    // (일본어 명함의 "本社 （技術研究所）"처럼, 특정 글자 폭의 절반만큼만 간격을 좁히는 등
-    // 폰트에 따라 달라지는 미세 간격 보정에 사용 - 실제 사용자 브라우저에 로드된 폰트 기준으로 측정되므로
-    // 어떤 폰트가 최종적으로 적용되든 항상 정확하다)
-    function getTextWidth(text, fontSpec) {
-      if (!text) return 0;
-      try {
-        if (!__measureCanvasCtx) __measureCanvasCtx = document.createElement("canvas").getContext("2d");
-        __measureCanvasCtx.font = fontSpec;
-        return __measureCanvasCtx.measureText(text).width;
-      } catch (e) {
-        return 0;
-      }
-    }
-    // 타이틀("Headquarters")과 그 옆의 작은 괄호 부제("(Technology R&D Center)")는 글자 크기가
-    // 서로 달라, 위쪽 기준(top-align)으로 나란히 놓으면 부제가 시각적으로 너무 위에 떠 보인다.
-    // 이전에는 캔버스로 측정한 실제 글자 높이 차이의 절반만큼 자동으로 내리도록 계산했었는데,
-    // 실제 다운로드 이미지에서 확인해보니 여전히 부족해 보인다는 피드백을 받아, 계산 대신
-    // 아래 고정 수치(px)로 부제를 수동으로 더 내린다. 필요시 이 값만 조정하면 된다.
-    const SUB_TEXT_MANUAL_DROP_PX = 1.3;
-    // 모바일에서 실제로 다운로드한 이미지(2208×1224 = html2canvas scale:8 기준, 즉 카드 원본
-    // 좌표계 275.4×153의 8배)를 직접 열어 확인한 결과, 위 SUB_TEXT_MANUAL_DROP_PX만으로는
-    // 부제가 여전히 덜 내려와 보인다는 피드백을 받아, "다운로드(내보내기) 결과물에서만" 추가로
-    // 더 내리는 값이다. 사용자가 2208×1224 기준으로 "7px 더 내려야 한다"고 전달했으므로,
-    // scale:8로 나눈 값(7 / 8 = 0.875px)을 카드 원본 좌표계 기준 추가 오프셋으로 사용한다.
-    // 미리보기 화면(card-front-target)은 실제 브라우저 CSS 엔진이 그대로 렌더링하므로 대상이 아니고,
-    // 오직 html2canvas로 캡처하는 다운로드 전용 사본(card-front-export-target)에만, 그 중에서도
-    // 모바일 기기에서 다운로드하는 경우에만 적용한다.
-    const MOBILE_DOWNLOAD_SUB_TEXT_EXTRA_DROP_PX = 7 / 8;
-    // 명함 뒷면 다운로드 이미지에서 텍스트 전체(회사 소개 문구 + 웹사이트 URL)를 위로 올려달라는
-    // 요청 - 마찬가지로 2208×1224(=scale:8) 기준 36px이므로, 카드 원본 좌표계로는 36 / 8 = 4.5px이다.
-    // 모바일/PC 다운로드 모두 동일하게 적용하고, 미리보기 화면(card-back-target)은 대상이 아니므로
-    // 다운로드 전용 사본(card-back-export-target)에만 적용한다.
-    const BACK_TEXT_MANUAL_UP_PX = 36 / 8;
-    // 모바일 기기 여부 판별 - exportBothCards의 OS 공유 시트 분기와 위 다운로드 전용 오프셋 계산에서
-    // 공통으로 사용한다(중복 정의를 피하기 위해 함수로 분리).
+    // 모바일 기기 여부 판별 - exportBothCards의 OS 공유 시트 분기에서 사용한다.
     function isMobileUserAgent() {
       try {
         return /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|Windows Phone/i.test(navigator.userAgent || "");
@@ -222,11 +147,11 @@
       }
     }
     // ─────────────────────────────────────────────────────────────────
-    // 한글/영문 명함 (신규 다크 디자인) - 일러스트 시안(서울한글템플릿.ai, CLE_ROBOTICS_영어템플릿.ai)의 좌표를 옮긴 직접 캔버스 렌더링
+    // 한글/영문/일본어 명함 (다크 디자인) - 일러스트 시안(서울한글템플릿.ai, CLE_ROBOTICS_영어템플릿.ai, CLE_ROBOTICS_일본어템플릿.ai)의 좌표를 옮긴 직접 캔버스 렌더링
     // ─────────────────────────────────────────────────────────────────
-    // 한글/영문 탭의 앞면/뒷면 미리보기와 다운로드는 html2canvas를 쓰지 않고 <canvas>에 직접 그린다.
-    // 영문 시안은 카드 크기(91x55mm)와 여백이 한글 시안(90x50mm)과 달라서, 카드 크기와 이름/연락처/워드마크/웹사이트/뒷면 위치는
-    // 한글 카드와 똑같이 두고 영문 시안의 글자 크기·굵기·줄 간격·구성만 가져왔다.
+    // 한글/영문/일본어 탭의 앞면/뒷면 미리보기와 다운로드는 html2canvas를 쓰지 않고 <canvas>에 직접 그린다.
+    // 영문/일본어 시안은 카드 크기(91x55mm, 91x55mm)와 여백이 한글 시안(90x50mm)과 달라서, 카드 크기와 이름/연락처/워드마크/웹사이트/뒷면 위치는
+    // 한글 카드와 똑같이 두고 영문/일본어 시안의 글자 크기·굵기·줄 간격·구성만 가져왔다.
     // html2canvas는 글자를 단어/문장부호 단위로 쪼개 DOM에서 측정한 위치에 하나씩 그리기 때문에,
     // 레이아웃용 폰트와 그려지는 폰트의 폭이 조금이라도 다르면 "." "/" "(" 같은 곳에서 간격이 들쭉날쭉해진다.
     // 캔버스에 직접 한 줄씩 fillText로 그리면 그런 쪼개짐이 없고, 미리보기와 다운로드 이미지가
@@ -280,6 +205,13 @@
     const KO_EN_ADDR_GAP = 8; // 두 주소 블록 사이 최소 간격(pt)
     // 영문 카드의 "부서 | 직급" 구분선: 글자 크기 1 기준 비율 (시안: 7.5pt에서 폭 4.61, 선 굵기 0.3, 베이스라인 위 5.37 ~ 아래 0.2)
     const KO_SEP_W = 0.615, KO_SEP_THICK = 0.04, KO_SEP_TOP = 0.716, KO_SEP_BOTTOM = 0.027;
+    // 일본어 카드: 글꼴 / 이름 블록 / 주소 (일본어 시안 CLE_ROBOTICS_일본어템플릿.ai의 글자 크기·굵기·구성)
+    const KO_JA_FONT = '"LINE Seed JP", "Noto Sans JP", sans-serif'; // 가나·일본어 본문
+    const KO_JA_KANJI_FONT = '"Noto Sans JP", sans-serif'; // 한자 이름
+    const KO_JA_KANA_BASE = 18.07, KO_JA_KANJI_BASE = 35.59, KO_JA_ENNAME_BASE = 45.62; // 읽기(가타카나) / 한자 / 영문 이름 베이스라인(pt)
+    const KO_JA_LINE_BASE = 60.64, KO_JA_ENLINE_BASE = 70.49; // 일본어 "부서 | 직급" / 영문 "부서 | 직급"
+    // 일본어 카드의 주소는 근무지와 무관하게 항상 본사 한 곳만 표기한다
+    const KO_JA_ADDRESS = { title: "本社", sub: "経営本部・技術研究所", line: "04778 ソウル特別市 城東区 往十里路 58 FORHU 513号" };
     // 뒷면 슬로건/심볼
     const KO_SLOGAN = "People matter, robots for better";
     const KO_SLOGAN_BASE = 71.77;
@@ -310,7 +242,7 @@
       let total = 0;
       for (const r of runs) {
         if (r.sep) { total += KO_SEP_W * sizePt; continue; }
-        ctx.font = `${r.w} ${sizePt * S}px ${KO_FONT}`;
+        ctx.font = `${r.w} ${sizePt * S}px ${r.f || KO_FONT}`;
         total += ctx.measureText(r.t).width / S;
       }
       return total;
@@ -333,7 +265,7 @@
           cx += sw;
           continue;
         }
-        ctx.font = `${r.w} ${sizePt * S}px ${KO_FONT}`;
+        ctx.font = `${r.w} ${sizePt * S}px ${r.f || KO_FONT}`;
         ctx.fillText(r.t, cx, baseY * S);
         cx += ctx.measureText(r.t).width;
       }
@@ -461,6 +393,7 @@
       if (side === "back") return;
       ctx.fillStyle = KO_TEXT;
       if (d.lang === "en") { koDrawFrontEn(ctx, S, d); return; }
+      if (d.lang === "ja") { koDrawFrontJa(ctx, S, d); return; }
       // 이름 (Bold 11.5pt)
       const nameRuns = [{ t: d.nameKo || "", w: 700 }];
       const nameSize = koFitSize(ctx, S, nameRuns, 11.5, KO_LEFT_MAX_W, 8);
@@ -522,6 +455,70 @@
       ctx.font = `500 ${6.5 * S}px ${KO_FONT}`;
       ctx.fillText("www.clerobotics.com", KO_RIGHT_X * S, KO_URL_BASE * S);
     }
+    // 영문/일본어 카드 연락처 - 본사 대표번호/팩스 고정, 순서는 Email → Mobile → Office → Fax
+    function koDrawContactsEn(ctx, S, d) {
+      const phone = LOCATION_PHONE.hq;
+      const values = [
+        [{ t: d.email || "", w: 500 }, { t: "@", w: 600 }, { t: "clerobotics.com", w: 500 }],
+        [{ t: "+82." + d.mobile, w: 500 }],
+        [{ t: "+82." + phone.t, w: 500 }],
+        [{ t: "+82." + phone.f, w: 500 }]
+      ];
+      values.forEach((valueRuns, i) => {
+        koDrawRuns(ctx, S, KO_LABEL_X, KO_CONTACT_BASE[i], [{ t: KO_EN_CONTACT_LABELS[i], w: 500 }], 7.5);
+        koDrawRuns(ctx, S, KO_VALUE_X, KO_CONTACT_BASE[i], valueRuns, koFitSize(ctx, S, valueRuns, 7.5, KO_RIGHT_X - KO_VALUE_X, 5));
+      });
+    }
+    // 일본어 카드 앞면: 가타카나 읽기(작게) 위에 한자 이름(SemiBold 16) / 영문 이름 / 일본어 "부서 | 직급" / 영문 "부서 | 직급" /
+    // 연락처(영문 카드와 동일) / 본사 주소 / 웹사이트
+    function koDrawFrontJa(ctx, S, d) {
+      // 이름: 글자 그룹(성/이름)마다 한자를 그리고, 그 가운데 위에 읽기를 올린다. 너무 길면 전체를 같은 비율로 줄인다.
+      const groups = (d.nameJaGroups || []).filter((g) => g && g.kanji);
+      const kanjiW = (g, sz) => { ctx.font = `600 ${sz * S}px ${KO_JA_KANJI_FONT}`; return ctx.measureText(g.kanji).width / S; };
+      const totalW = (sz) => groups.reduce((a, g, i) => a + kanjiW(g, sz) + (i ? (2 * sz) / 16 : 0), 0);
+      let size = 16;
+      const w16 = totalW(16);
+      if (w16 > KO_LEFT_MAX_W) size = Math.max((16 * KO_LEFT_MAX_W) / w16, 6);
+      let x = KO_MARGIN;
+      groups.forEach((g, i) => {
+        if (i) x += (2 * size) / 16;
+        const w = kanjiW(g, size);
+        ctx.textAlign = "left";
+        ctx.font = `600 ${size * S}px ${KO_JA_KANJI_FONT}`;
+        ctx.fillText(g.kanji, x * S, KO_JA_KANJI_BASE * S);
+        if (g.kana) {
+          ctx.textAlign = "center";
+          ctx.font = `400 ${(5.03 * size / 16) * S}px ${KO_JA_FONT}`;
+          ctx.fillText(g.kana, (x + w / 2) * S, KO_JA_KANA_BASE * S);
+        }
+        x += w;
+      });
+      ctx.textAlign = "left";
+      // 영문 이름 (시안 그대로 "성, 이름" 형태로 들어온 값을 그대로 쓴다)
+      const enName = [{ t: (d.nameEn || "").trim(), w: 400 }];
+      koDrawRuns(ctx, S, KO_MARGIN, KO_JA_ENNAME_BASE, enName, koFitSize(ctx, S, enName, 5.5, KO_LEFT_MAX_W, 4));
+      // 일본어 "부서  |  직급" (7pt Regular) - 부서/직급 중 하나만 있으면 그것만
+      const jaParts = [(d.deptJa || "").trim(), (d.titleJa || "").trim()].filter(Boolean);
+      if (jaParts.length) {
+        const runs = [{ t: jaParts.join("  |  "), w: 400, f: KO_JA_FONT }];
+        koDrawRuns(ctx, S, KO_MARGIN, KO_JA_LINE_BASE, runs, koFitSize(ctx, S, runs, 7, KO_LEFT_MAX_W, 4.5));
+      }
+      // 영문 "부서 | 직급" (6.5pt Regular, 구분은 가는 세로선)
+      const dept = (d.deptEn || "").trim();
+      const title = (d.titleEn || "").trim();
+      if (dept || title) {
+        const runs = dept && title ? [{ t: dept, w: 400 }, { sep: true }, { t: title, w: 400 }] : [{ t: dept || title, w: 400 }];
+        koDrawRuns(ctx, S, KO_MARGIN, KO_JA_ENLINE_BASE, runs, koFitSize(ctx, S, runs, 6.5, KO_LEFT_MAX_W, 4));
+      }
+      koDrawContactsEn(ctx, S, d);
+      // 본사 주소: "本社"(Bold) + 소속(Regular) 한 줄, 아래에 주소 (5pt)
+      const addrW = KO_RIGHT_X - KO_MARGIN;
+      const titleRuns = [{ t: KO_JA_ADDRESS.title, w: 700, f: KO_JA_FONT }, { t: "  " + KO_JA_ADDRESS.sub, w: 400, f: KO_JA_FONT }];
+      koDrawRuns(ctx, S, KO_MARGIN, KO_ADDR_TITLE_BASE, titleRuns, koFitSize(ctx, S, titleRuns, 6.5, addrW, 3.8));
+      const lineRuns = [{ t: KO_JA_ADDRESS.line, w: 400, f: KO_JA_FONT }];
+      koDrawRuns(ctx, S, KO_MARGIN, KO_ADDR_LINE_BASE, lineRuns, koFitSize(ctx, S, lineRuns, 5, addrW, 3.5));
+      koDrawUrl(ctx, S);
+    }
     // 영문 카드 앞면: 이름(SemiBold 11.5) / "부서 | 직급"(Medium 7.5) / 연락처 / 본사·로보틱스센터 주소 / 웹사이트
     function koDrawFrontEn(ctx, S, d) {
       const nameRuns = [{ t: (d.nameEn || "").trim(), w: 600 }];
@@ -540,18 +537,7 @@
       lines.forEach((runs, i) => {
         koDrawRuns(ctx, S, KO_MARGIN, KO_LINE_BASE + i * KO_LINE_STEP, runs, koFitSize(ctx, S, runs, 7.5, KO_LEFT_MAX_W, 4.5));
       });
-      // 연락처 - 영문 카드는 본사 대표번호/팩스 고정
-      const phone = LOCATION_PHONE.hq;
-      const values = [
-        [{ t: d.email || "", w: 500 }, { t: "@", w: 600 }, { t: "clerobotics.com", w: 500 }],
-        [{ t: "+82." + d.mobile, w: 500 }],
-        [{ t: "+82." + phone.t, w: 500 }],
-        [{ t: "+82." + phone.f, w: 500 }]
-      ];
-      values.forEach((valueRuns, i) => {
-        koDrawRuns(ctx, S, KO_LABEL_X, KO_CONTACT_BASE[i], [{ t: KO_EN_CONTACT_LABELS[i], w: 500 }], 7.5);
-        koDrawRuns(ctx, S, KO_VALUE_X, KO_CONTACT_BASE[i], valueRuns, koFitSize(ctx, S, valueRuns, 7.5, KO_RIGHT_X - KO_VALUE_X, 5));
-      });
+      koDrawContactsEn(ctx, S, d);
       // 주소 두 블록 - 오른쪽 블록은 가장 긴 줄의 오른쪽 끝을 웹사이트와 같은 오른쪽 기준선에 맞추고,
       // 왼쪽 블록이 그와 겹치면(KO_EN_ADDR_GAP 미만) 왼쪽 블록 글자만 그 폭에 맞게 줄인다.
       const blockRuns = (b) => [[{ t: b.title, w: 600 }], [{ t: b.sub, w: 400 }], ...b.lines.map((t) => [{ t, w: 400 }])];
@@ -580,10 +566,20 @@
     }
     // 한글 명함에 쓰는 Pretendard 굵기(300/400/500/600/700)가 모두 로드될 때까지 기다린다.
     // 캔버스는 CSS와 달리 폰트가 아직 없으면 기다리지 않고 바로 대체 폰트로 그려버리기 때문이다.
-    function ensureKoCardFonts() {
+    // 일본어 카드(d.lang === "ja")는 LINE Seed JP(400/700)와 Noto Sans JP(600)도 쓴다. 이 글꼴들은 글자 구간(unicode-range)별로
+    // 잘게 나뉘어 있어서, 실제로 그릴 글자를 넘겨 줘야 필요한 조각만 받아온다.
+    function ensureKoCardFonts(d) {
       if (typeof document === "undefined" || !document.fonts || !document.fonts.load) return Promise.resolve();
       const sample = "가나다 인사총무팀 ABC abc 0123 +.@|·,";
-      return Promise.all([300, 400, 500, 600, 700].map((w) => document.fonts.load(`${w} 12px Pretendard`, sample).catch(() => null))).then(() => {});
+      const jobs = [300, 400, 500, 600, 700].map((w) => document.fonts.load(`${w} 12px Pretendard`, sample).catch(() => null));
+      if (d && d.lang === "ja") {
+        const groups = d.nameJaGroups || [];
+        const ja = [KO_JA_ADDRESS.title, KO_JA_ADDRESS.sub, KO_JA_ADDRESS.line, d.deptJa || "", d.titleJa || "", ...groups.map((g) => (g.kana || ""))].join("");
+        const kanji = groups.map((g) => g.kanji || "").join("");
+        [400, 700].forEach((w) => jobs.push(document.fonts.load(`${w} 12px "LINE Seed JP"`, ja).catch(() => null)));
+        jobs.push(document.fonts.load('600 16px "Noto Sans JP"', kanji).catch(() => null));
+      }
+      return Promise.all(jobs).then(() => {});
     }
     // 검은 종이(무광 먹지) 질감 - 화면 미리보기에서만 카드 위에 덧입힌다 (다운로드 이미지에는 들어가지 않는다).
     // 고운 알갱이(밝은/어두운 점)와 그보다 굵은 섬유 얼룩을 한 번만 만들어 두고 매 프레임 그대로 얹는다.
@@ -607,7 +603,7 @@
         const r = rnd();
         const light = r > 0.5;
         ci.data[i * 4] = ci.data[i * 4 + 1] = ci.data[i * 4 + 2] = light ? 255 : 0;
-        ci.data[i * 4 + 3] = Math.abs(r - 0.5) * 2 * 14; // 0 ~ 14 / 255
+        ci.data[i * 4 + 3] = Math.abs(r - 0.5) * 2 * 8; // 0 ~ 8 / 255
       }
       cg.putImageData(ci, 0, 0);
       g.imageSmoothingEnabled = true;
@@ -618,8 +614,8 @@
       for (let i = 0; i < W * H; i++) {
         const r = rnd();
         let v = -1, a = 0;
-        if (r > 0.6) { v = 255; a = (r - 0.6) / 0.4 * 20; }
-        else if (r < 0.35) { v = 0; a = (0.35 - r) / 0.35 * 26; }
+        if (r > 0.6) { v = 255; a = (r - 0.6) / 0.4 * 11; }
+        else if (r < 0.35) { v = 0; a = (0.35 - r) / 0.35 * 14; }
         if (v < 0) continue;
         // 이미 있는 굵은 얼룩 위에 source-over 방식으로 섞는다
         const o = i * 4;
@@ -856,114 +852,6 @@
       return new Blob([...body, ...central, end.buffer], { type: "application/zip" });
     }
     // ─────────────────────────────────────────────────────────────────
-    // 모바일(iOS Safari, 사파리 개인정보 보호 모드 포함) 전용 다운로드 폰트 불일치 문제의 근본 해결책
-    // ─────────────────────────────────────────────────────────────────
-    // html2canvas는 캡처를 위해 화면 밖에 숨겨진 별도의 iframe에 문서를 통째로 복제하는데, 그 복제
-    // 문서 안에서 웹폰트(Pretendard)가 실제로 적용되려면 지금까지는 (1) 원본 문서에서
-    // 이미 로드된 FontFace 객체를 복제 문서로 그대로 이식(clonedDoc.fonts.add)하거나, (2) 복제 문서
-    // 자신이 <link> 스타일시트를 네트워크로 다시 받아오는 두 경로에 의존했다. 그런데 캐시를 배제한
-    // 사파리 개인정보 보호 모드에서도 동일하게 재현되는 것으로 보아, 두 경로 모두 실제 iOS Safari에서는
-    // 신뢰할 수 없다는 뜻이다 - Safari의 Font Loading API(document.fonts)는 문서 간 FontFace 공유를
-    // 온전히 지원하지 않는 것으로 알려져 있고, 화면 밖(-9999px)에 배치된 숨김 iframe 안의 리소스
-    // 요청은 모바일 브라우저가 배터리/네트워크 절약을 위해 지연시키거나 아예 미루는 경우가 있다.
-    // 이 두 원인을 모두 근본적으로 우회하기 위해, 실제로 쓰이는 폰트 파일(Pretendard 500/700)을
-    // 앱이 처음 로드될 때 한 번만 내려받아 base64 data URI로
-    // 바꾼 뒤, "그 어떤 추가 네트워크 요청도 필요 없는" 순수 인라인 @font-face <style> 태그로
-    // document.head에 직접 삽입해 둔다. html2canvas가 문서를 복제할 때 <head> 전체가 그대로
-    // 복제되므로 이 인라인 스타일도 함께 복제되고, data URI라서 복제된 iframe이 숨겨져 있든
-    // 네트워크가 느리든 상관없이 항상 즉시(추가 요청 없이) 사용 가능하다.
-    // (일본어 명함 전용 Noto Sans JP는 한자 전체 글리프 용량이 매우 커서 이 방식으로 내장하면 적합하지
-    // 않으므로 내장 대상에서 제외하고, 기존 방식(FontFace 이식 + 네트워크 로드 대기)을 그대로 유지한다)
-    let __embeddedFontsPromise = null;
-    function ensureEmbeddedFonts() {
-      if (__embeddedFontsPromise) return __embeddedFontsPromise;
-      __embeddedFontsPromise = (async () => {
-        try {
-          if (typeof document === "undefined" || typeof fetch === "undefined") return;
-          if (document.getElementById("cle-embedded-fonts")) return;
-          const toDataUri = async (url, mime) => {
-            const res = await fetch(url, { mode: "cors" });
-            if (!res.ok) throw new Error("font fetch failed: " + url);
-            const buf = await res.arrayBuffer();
-            const bytes = new Uint8Array(buf);
-            let binary = "";
-            const chunkSize = 0x8000;
-            for (let i = 0; i < bytes.length; i += chunkSize) {
-              binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-            }
-            const base64 = btoa(binary);
-            return `data:${mime};base64,${base64}`;
-          };
-          const weightMatchesTarget = (weightStr, target) => {
-            const nums = String(weightStr).split(/\s+/).map(Number).filter((n) => !isNaN(n));
-            if (nums.length === 0) return false;
-            if (nums.length === 1) return nums[0] === target;
-            const lo = Math.min(nums[0], nums[1]);
-            const hi = Math.max(nums[0], nums[1]);
-            return target >= lo && target <= hi;
-          };
-          const parseFontFaceBlocks = (cssText, baseUrl) => {
-            const blocks = [];
-            const re = /@font-face\s*\{([^}]*)\}/g;
-            let m;
-            while ((m = re.exec(cssText))) {
-              const block = m[1];
-              const familyM = block.match(/font-family:\s*(?:'([^']+)'|"([^"]+)"|([^;]+));/);
-              const weightM = block.match(/font-weight:\s*([^;]+);/);
-              const unicodeM = block.match(/unicode-range:\s*([^;]+);/);
-              const urlMs = [...block.matchAll(/url\(\s*(?:'([^']+)'|"([^"]+)"|([^)]+))\s*\)(?:\s*format\(\s*(?:'([^']+)'|"([^"]+)")\s*\))?/g)];
-              let bestUrl = null, bestFormat = "";
-              for (const um of urlMs) {
-                const u = (um[1] || um[2] || um[3] || "").trim();
-                const fmt = (um[4] || um[5] || "").toLowerCase();
-                if (!u) continue;
-                if (fmt === "woff2" || !bestUrl) { bestUrl = u; bestFormat = fmt || bestFormat; if (fmt === "woff2") break; }
-              }
-              if (!bestUrl) continue;
-              const family = ((familyM && (familyM[1] || familyM[2] || familyM[3])) || "").trim();
-              const weight = (weightM && weightM[1].trim()) || "400";
-              const unicodeRange = (unicodeM && unicodeM[1].trim()) || "";
-              let absUrl;
-              try { absUrl = new URL(bestUrl, baseUrl).href; } catch (e) { continue; }
-              blocks.push({ family, weight, unicodeRange, url: absUrl, format: bestFormat || "woff2" });
-            }
-            return blocks;
-          };
-          let cssRules = "";
-          // 1) Pretendard (jsdelivr) - 실제 사용되는 weight 500, 700만 필요
-          try {
-            const pretendardHref = "https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css";
-            const cssText = await (await fetch(pretendardHref, { mode: "cors" })).text();
-            const blocks = parseFontFaceBlocks(cssText, pretendardHref).filter(
-              (b) => weightMatchesTarget(b.weight, 500) || weightMatchesTarget(b.weight, 700)
-            );
-            const seen = new Set();
-            for (const b of blocks) {
-              const w = weightMatchesTarget(b.weight, 500) ? 500 : 700;
-              if (seen.has(w)) continue;
-              seen.add(w);
-              const dataUri = await toDataUri(b.url, `font/${b.format === "woff" ? "woff" : "woff2"}`);
-              cssRules += `@font-face{font-family:'Pretendard';font-weight:${w};font-style:normal;font-display:block;src:url(${dataUri}) format('${b.format === "woff" ? "woff" : "woff2"}');}\n`;
-            }
-          } catch (e) { console.warn("[CLE 명함] Pretendard 폰트 내장 실패(기존 방식으로 폴백):", e); }
-          // Inter/Montserrat는 현재 카드 디자인 어디에서도 실제로 쓰이지 않아(주소 블록의 영문 텍스트도
-          // 전부 Pretendard로 통일됨) 더 이상 내려받거나 내장할 필요가 없다.
-          if (cssRules) {
-            const styleEl = document.createElement("style");
-            styleEl.id = "cle-embedded-fonts";
-            styleEl.textContent = cssRules;
-            document.head.appendChild(styleEl);
-            if (document.fonts && document.fonts.ready) {
-              try { await document.fonts.ready; } catch (e) {}
-            }
-          }
-        } catch (outerError) {
-          console.warn("[CLE 명함] 폰트 내장 처리 중 오류(기존 방식으로 폴백):", outerError);
-        }
-      })();
-      return __embeddedFontsPromise;
-    }
-    // ─────────────────────────────────────────────────────────────────
     // 상단 우측 [메인 | ▾] 버튼 - 사내 업무 도구 포털(메인)과 다른 도구로 빠르게 이동
     // (채용공고 편집기 상단바의 메인/드롭다운 버튼과 같은 모양)
     // ─────────────────────────────────────────────────────────────────
@@ -1027,9 +915,6 @@
       );
     }
     function App() {
-      // 다운로드 전용 사본(export target)의 주소 부제 위치 보정에 사용 - 기기 종류는 세션 내내
-      // 바뀌지 않으므로 매 렌더마다 새로 계산할 필요 없이 한 번만 판별해둔다.
-      const isMobile = React.useMemo(() => isMobileUserAgent(), []);
       // Identity Verification State
       const [isVerified, setIsVerified] = useState(false);
       const [authInput, setAuthInput] = useState({ name: "", birth: "" });
@@ -1038,40 +923,7 @@
       // DEFAULT_EMPLOYEES(데모)는 Firebase에 연결하지 못할 때만 쓰는 예비 명단.
       const [employees] = useState(DEFAULT_EMPLOYEES);
       const [verifying, setVerifying] = useState(false);
-      // 앱이 로드되자마자 백그라운드로 폰트 내장(embed) 작업을 미리 시작해둔다 - 실제 다운로드
-      // 버튼을 누르는 시점에는 이미 완료돼 있거나 거의 끝나가는 상태라 대기 시간이 거의 없다.
-      useEffect(() => {
-        ensureEmbeddedFonts().catch(() => {});
-      }, []);
-      // Hover state for linking download buttons to preview card outlines
-      const [hoveredSide, setHoveredSide] = useState(false); // 다운로드 버튼에 마우스를 올리면 (일본어 탭) 두 카드 미리보기를 함께 강조
-      // 모바일 반응형 대응: 카드 컨테이너(card-dimension)의 실제 렌더링 폭에 맞춰
-      // 내부 255x153 고정 박스(card-inner-exact)의 배율을 동적으로 계산해 적용한다.
-      // (이미지 추출 시에는 onclone에서 transform을 항상 'none'으로 초기화하므로 이 값과 무관하게 원본 해상도로 캡처된다)
-      const frontCardRef = useRef(null);
-      const backCardRef = useRef(null);
-      const [frontScale, setFrontScale] = useState(1.96);
-      const [backScale, setBackScale] = useState(1.96);
-      useEffect(() => {
-        const CARD_BASE_WIDTH = 275.4; // card-inner-exact 기준 폭(px) - 90mm x 50mm 비율 기준
-        const computeScale = (el, setter) => {
-          if (!el || el.clientWidth === 0) return;
-          setter(el.clientWidth / CARD_BASE_WIDTH);
-        };
-        const frontEl = frontCardRef.current;
-        const backEl = backCardRef.current;
-        computeScale(frontEl, setFrontScale);
-        computeScale(backEl, setBackScale);
-        if (typeof ResizeObserver === "undefined") return;
-        const ro = new ResizeObserver(() => {
-          computeScale(frontCardRef.current, setFrontScale);
-          computeScale(backCardRef.current, setBackScale);
-        });
-        if (frontEl) ro.observe(frontEl);
-        if (backEl) ro.observe(backEl);
-        return () => ro.disconnect();
-      }, []);
-      // Language segment: 'ko' | 'en'
+      // Language segment: 'ko' | 'en' | 'ja'
       const [lang, setLang] = useState("ko");
       // Business Card Customization State
       const [locationType, setLocationType] = useState("hq");
@@ -1091,43 +943,22 @@
       const [exportFormat, setExportFormat] = useState("png");
       const [isExporting, setIsExporting] = useState(false);
       const [exportSuccessMsg, setExportSuccessMsg] = useState("");
-      // 일본어 명함은 근무지(본사/시스템연구소)와 무관하게 Office/Fax를 항상 본사 번호로 표기
-      const activeLocationPhone = LOCATION_PHONE.hq;
-      const jaAddress = LOCATION_ADDRESS_JA[locationType] || LOCATION_ADDRESS_JA.hq;
       const hasJapanese = Boolean(nameJaGroups && nameJaGroups.length);
-      // 한글/영문 탭(신규 디자인)은 캔버스에 직접 그린다 - 미리보기와 다운로드가 같은 데이터/같은 그림 코드를 쓴다.
-      const isCanvasCard = lang !== "ja"; // 한글/영문 탭 = 신규 디자인(캔버스), 일본어 탭 = 기존 디자인(html2canvas)
-      const koCardData = { lang, nameKo, nameEn, deptKo, titleKo, deptEn, titleEn, mobile, email, location: locationType };
+      // 명함 앞·뒷면은 한글/영문/일본어 모두 캔버스에 직접 그린다 - 미리보기와 다운로드가 같은 데이터/같은 그림 코드를 쓴다.
+      const koCardData = { lang, nameKo, nameEn, deptKo, titleKo, deptEn, titleEn, nameJaGroups, deptJa, titleJa, mobile, email, location: locationType };
       // 캔버스는 폰트가 늦게 로드되면 대체 폰트로 한 번 그려지므로, 폰트 로드가 끝나면 다시 그리도록 신호를 준다.
       const [koFontsTick, setKoFontsTick] = useState(0);
+      const jaFontKey = JSON.stringify([nameJaGroups, deptJa, titleJa]); // 일본어 글꼴 조각을 다시 받아야 하는 때
       useEffect(() => {
         let alive = true;
         const bump = () => { if (alive) setKoFontsTick((t) => t + 1); };
-        ensureKoCardFonts().then(bump);
+        ensureKoCardFonts(koCardData).then(bump);
         if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", bump);
         return () => {
           alive = false;
           if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener("loadingdone", bump);
         };
-      }, []);
-      // 부서(파트)가 없는 임직원(대표이사/CTO/CPO 등) 대응: 부서 텍스트가 비어있으면 부서 블록을 통째로 건너뛴다.
-      const deptText = deptJa;
-      const hasDept = Boolean(deptText && deptText.trim());
-      // 부서(파트)명/직급명이 길어 우측 블록 구분선에 겹치지 않도록, 특정 인원에 한정하지 않고
-      // 좌측 블록(이름/부서/직급)에 들어가는 모든 텍스트에 공통으로 적용 - 필요한 경우에만 폰트 크기를 축소한다.
-      const deptFontFamily = "'Noto Sans JP', sans-serif";
-      const deptFontSize = getFitFontSize(deptText, 5.9, DEPT_MAX_WIDTH, 500, deptFontFamily);
-      const titleText = titleJa;
-      const titleFontFamily = "'Noto Sans JP', sans-serif";
-      const titleFontSize = getFitFontSize(titleText, 5.9, DEPT_MAX_WIDTH, 500, titleFontFamily);
-      // 앞면 주소 섹션에 그릴 블록 목록 (일본어 탭 전용): 본사 1곳(일본어 전용)
-      const addressBlocks = [
-        { title: jaAddress.titleJa, sub: jaAddress.subJa, lines: jaAddress.linesJa, fontFamily: "'Noto Sans JP', sans-serif" }
-      ];
-      // 일본어 명함의 주소 타이틀("本社")과 괄호 설명("（技術研究所）") 사이 간격이 폰트 특성상 넓어 보여서,
-      // "技" 글자 실제 렌더링 폭의 절반만큼 간격을 좁힌다. 실제 사용자 브라우저에 로드된 폰트 기준으로
-      // 측정하므로, 어떤 폰트가 최종 적용되든 정확히 그 폭의 절반만큼만 좁혀진다.
-      const jaAddressGapReduction = getTextWidth("技", "400 6.7px 'Noto Sans KR', sans-serif") / 2;
+      }, [lang, jaFontKey]);
       const handleVerify = (e) => {
         if (e) e.preventDefault();
         setAuthError("");
@@ -1136,15 +967,16 @@
           setIsVerified(true);
           setNameKo(matched.nameKo);
           setNameEn(matched.nameEn);
-          setDeptKo(matched.deptKo);
-          setDeptEn(matched.deptEn);
+          // 명함에는 본부·그룹을 빼고 팀만 표시한다 (팀 필드가 없는 문서는 기존 deptKo/deptEn 사용)
+          setDeptKo(matched.teamKo !== undefined ? matched.teamKo : matched.deptKo);
+          setDeptEn(matched.teamEn !== undefined ? matched.teamEn : matched.deptEn);
           setTitleKo(matched.titleKo);
           setTitleEn(matched.titleEn);
           setMobile(matched.mobile);
           setEmail(matched.email);
           setLocationType(matched.location || "hq");
           setNameJaGroups(matched.nameJaGroups || null);
-          setDeptJa(matched.deptJa || "");
+          setDeptJa((matched.teamJa !== undefined ? matched.teamJa : matched.deptJa) || "");
           setTitleJa(matched.titleJa || "");
           // 방금 확인한 임직원이 일본어 명함을 지원하지 않는데 이전에 일본어 탭이 선택되어 있었다면,
           // 존재하지 않는 데이터로 빈 카드가 보이지 않도록 한글 탭으로 되돌린다.
@@ -1160,152 +992,15 @@
           .catch(() => applyMatched(localMatch()))
           .finally(() => setVerifying(false));
       };
-      // 한 면(앞면/뒷면)을 캡처해 canvas로 돌려준다 - 한글/영문은 직접 그리고, 일본어는 기존 html2canvas 방식
-      const captureCardCanvas = async (elementId, filename) => {
-        const cardElement = isCanvasCard ? null : document.getElementById(elementId);
-        if (!isCanvasCard && !cardElement) throw new Error("card element not found: " + elementId);
-        {
-          let canvas;
-          if (isCanvasCard) {
-            await ensureKoCardFonts();
-            canvas = renderKoCard(filename === "Front" ? "front" : "back", koCardData);
-          } else {
-          // 실제 사용되는 폰트 파일을 base64로 내장한 <style>이 아직 삽입되지 않았다면(useEffect가
-          // 아직 끝나지 않은 극히 드문 경우) 여기서 완료될 때까지 기다린다 - 이렇게 하면 캡처 시점에는
-          // 항상 네트워크와 무관하게 즉시 사용 가능한 인라인 폰트가 준비되어 있는 상태가 보장된다.
-          try { await ensureEmbeddedFonts(); } catch (e) {}
-          if (document.fonts && document.fonts.ready) {
-            await document.fonts.ready;
-          }
-          // document.fonts.ready는 브라우저가 "현재 화면에 실제로 사용 중"이라고 판단한 폰트만 로드 완료를
-          // 보장한다. 모바일에서는 사용자가 특정 언어 탭(예: KO)만 보고 있는 상태에서 다른 탭(EN/JA)의
-          // 다운로드를 눌러도 그 탭 전용 폰트(예: Noto Sans JP)가 아직 "사용 중"으로 인식되지
-          // 않아 로드가 안 되어 있을 수 있고, 이 경우 아래 onclone의 이식(transplant) 대상에서도 빠지게 되어
-          // 결과 이미지가 폴백 폰트로 렌더링되는 원인이 된다. 그래서 내보내기 직전에 실제 사용되는 폰트 스펙
-          // 전체를 원본 문서에서 명시적으로 강제 로드해 둔다(모바일 네트워크가 느려도 여기서 기다려준다).
-          try {
-            if (document.fonts && document.fonts.load) {
-              const preloadFontSpecs = [
-                "500 6.7px Pretendard", "700 12px Pretendard", "500 5px Pretendard", "700 7.5px Pretendard", "500 5.9px Pretendard",
-                "400 6.7px 'Noto Sans JP'", "500 6.7px 'Noto Sans JP'", "700 12px 'Noto Sans JP'", "500 5px 'Noto Sans JP'", "700 7.5px 'Noto Sans JP'", "500 5.9px 'Noto Sans JP'"
-              ];
-              await Promise.all(preloadFontSpecs.map((spec) => document.fonts.load(spec).catch(() => null)));
-            }
-          } catch (preloadError) { /* 강제 프리로드 실패 시에도 아래 onclone 폴백이 있으므로 무시하고 진행 */ }
-          // ─────────────────────────────────────────────────────────────
-          // 주소 블록의 "(기술연구소)", "(Technology R&D Center)", "(Demo/Exhibition)" 등에서
-          // 괄호/슬래시와 바로 옆 글자 사이 간격이 들쑥날쑥해 보이는 문제의 실제 원인:
-          // html2canvas는 letter-spacing이 없는 텍스트는 (좋은 소식으로) 문자 하나하나가 아니라
-          // 문자열 전체를 캔버스 2D의 fillText() 한 번으로 그린다. 문제는 Canvas 2D의 fillText()가
-          // 브라우저별로 폰트의 커닝(kerning) 테이블을 CSS 텍스트 렌더링과 항상 동일하게 적용하지는
-          // 않는다는 점이다 - 특히 iOS Safari는 fontKerning 속성의 기본값("auto")이 브라우저마다
-          // 다르게 해석되어, 실제 화면 미리보기(CSS 렌더링)와 캔버스로 캡처한 결과물의 문자 간격이
-          // 달라지는 경우가 있다(괄호/슬래시처럼 커닝 폭 차이가 큰 글자쌍에서 특히 두드러진다).
-          // html2canvas는 내부적으로 새 캔버스를 만들 때 fontKerning을 별도로 지정하지 않으므로,
-          // html2canvas가 캡처하는 동안에만 HTMLCanvasElement.prototype.getContext를 임시로
-          // 가로채서, 반환되는 모든 2D 컨텍스트에 fontKerning: "normal"을 강제로 지정해 CSS
-          // 텍스트 렌더링과 동일한 커닝 규칙을 쓰도록 만든다. 캡처가 끝나면 원래 동작으로 되돌린다.
-          const originalGetContext = HTMLCanvasElement.prototype.getContext;
-          HTMLCanvasElement.prototype.getContext = function (type) {
-            var ctx = originalGetContext.apply(this, arguments);
-            if (ctx && type === "2d") {
-              try { ctx.fontKerning = "normal"; } catch (e) {}
-            }
-            return ctx;
-          };
-          try {
-            canvas = await html2canvas(cardElement, {
-            scale: 8,
-            useCORS: true,
-            allowTaint: true,
-            backgroundColor: null,
-            logging: false,
-            onclone: async (clonedDoc) => {
-              const clonedTarget = clonedDoc.getElementById(elementId);
-              if (clonedTarget) {
-                clonedTarget.style.transform = 'none';
-                clonedTarget.style.position = 'relative';
-                clonedTarget.style.top = '0';
-                clonedTarget.style.left = '0';
-              }
-              // 클론 문서(iframe)에는 <head>가 통째로 복제되면서 Google Fonts/Pretendard <link rel="stylesheet">도
-              // 함께 복제되는데, 이 스타일시트들은 클론 문서 안에서 처음부터 다시 네트워크로 새로 받아와야 한다.
-              // PC(빠른 회선/캐시 적중)에서는 이 로드가 거의 즉시 끝나서 문제가 없었지만, 모바일(특히 셀룰러
-              // 네트워크)에서는 이 로드가 느려서 아래의 clonedDoc.fonts.load()/ready 시점까지도 아직
-              // @font-face 규칙 자체가 클론 문서에 등록되지 않은 상태일 수 있다. 이 경우 load()가 매칭되는
-              // 폰트가 없어 사실상 아무 것도 하지 않고 곧바로 끝나버리고, ready도 조기 resolve되어 결과적으로
-              // Pretendard 대신 폴백 폰트로 캡처되는 것이 모바일에서만 폰트가 달라 보이는 실제 원인이다.
-              // 그래서 아래 폰트 이식/로드 로직을 실행하기 전에, 클론 문서의 스타일시트 <link> 들이 실제로
-              // 로드를 마칠 때까지(또는 최대 5초) 먼저 기다려 준다.
-              try {
-                const clonedStylesheetLinks = Array.from(clonedDoc.querySelectorAll('link[rel="stylesheet"]'));
-                await Promise.all(clonedStylesheetLinks.map((link) => new Promise((resolve) => {
-                  if (link.sheet) { resolve(); return; }
-                  let settled = false;
-                  const settle = () => { if (!settled) { settled = true; resolve(); } };
-                  link.addEventListener('load', settle, { once: true });
-                  link.addEventListener('error', settle, { once: true });
-                  setTimeout(settle, 5000);
-                })));
-              } catch (linkWaitError) { /* 대기 실패 시에도 아래 로직은 그대로 폴백으로 진행 */ }
-              // html2canvas는 원본 문서와 별도의 클론 문서(iframe)를 만들어 캡처하기 때문에,
-              // 이 클론 문서 안에서 웹폰트(Pretendard/Noto Sans JP)가 실제로 로드 완료될
-              // 때까지 기다려주지 않으면 대체 폰트(fallback font)로 렌더링된다. 대체 폰트는 줄높이(ascent/
-              // line-height)가 Pretendard/Noto Sans JP와 달라서, 텍스트만 로고나 구분선(border) 같은
-              // 폰트와 무관한 요소들에 비해 위/아래로 밀려 보이는 현상(예: 회사명이 로고보다 아래로,
-              // 구분선이 이메일/주소 텍스트보다 위로 떨어져 보이는 현상)의 실제 원인이다.
-              // 클론 문서는 원본과 별도의 FontFace 인스턴스를 가지고 있어서, 단순히 clonedDoc.fonts.load()만
-              // 호출하면 클론이 스타일시트를 처음부터 다시 파싱/로드해야 하고 그 사이 캡처가 먼저 일어날 수
-              // 있다. 그래서 원본 문서에서 이미 로드가 끝난(status === 'loaded') FontFace 객체 자체를
-              // 클론 문서에 그대로 이식(transplant)해서, 클론이 재로딩할 필요 없이 바로 올바른 폰트로
-              // 렌더링되도록 한다. 이후 load()/ready 대기는 혹시 이식이 실패한 경우를 대비한 폴백이다.
-              try {
-                if (document.fonts && clonedDoc.fonts && clonedDoc.fonts.add) {
-                  document.fonts.forEach((fontFace) => {
-                    if (fontFace.status === "loaded") {
-                      try { clonedDoc.fonts.add(fontFace); } catch (e) {}
-                    }
-                  });
-                }
-                const fontSpecs = [
-                  "500 6.7px Pretendard", "700 12px Pretendard", "500 5px Pretendard", "700 7.5px Pretendard", "500 5.9px Pretendard",
-                  "400 6.7px 'Noto Sans JP'", "500 6.7px 'Noto Sans JP'", "700 12px 'Noto Sans JP'", "500 5px 'Noto Sans JP'", "700 7.5px 'Noto Sans JP'", "500 5.9px 'Noto Sans JP'"
-                ];
-                if (clonedDoc.fonts && clonedDoc.fonts.load) {
-                  // fire-and-forget로 load()만 걸고 fonts.ready만 기다리면, 클론 문서(iframe)에서
-                  // 새로 추가된 FontFace가 ready의 pending 집합에 아직 반영되지 않은 타이밍에
-                  // ready가 먼저 resolve되어버리는 경우가 있다 (환경/네트워크 속도에 따라 간헐적으로 발생).
-                  // 그래서 각 load() Promise 자체를 명시적으로 모두 기다린 뒤, 마지막으로 fonts.ready도 확인한다.
-                  await Promise.all(
-                    fontSpecs.map((spec) => clonedDoc.fonts.load(spec).catch(() => null))
-                  );
-                }
-                if (clonedDoc.fonts && clonedDoc.fonts.ready) {
-                  await clonedDoc.fonts.ready;
-                }
-              } catch (fontError) {
-                console.warn("Font preload in clone failed:", fontError);
-              }
-            }
-            });
-          } finally {
-            // 캡처가 끝났으니(성공/실패 무관) getContext를 원래 동작으로 반드시 되돌려서, 이 페이지의
-            // 다른 캔버스 사용(예: getFitFontSize/getTextWidth의 텍스트 폭 측정용 캔버스)에는
-            // 영향을 주지 않도록 한다.
-            HTMLCanvasElement.prototype.getContext = originalGetContext;
-          }
-          }
-          return canvas;
-        }
-      };
       // 앞면 + 뒷면 이미지를 한 번에 내보낸다.
       // 모바일: OS 공유 시트에 이미지 2장을 함께 넘겨 갤러리에 한 번에 저장 / PC: 앞면·뒷면을 ZIP 하나로 묶어 다운로드
       const exportBothCards = async () => {
         try {
           setIsExporting(true);
-          // 두 면을 차례로 캡처한다 (html2canvas가 getContext를 잠시 바꾸므로 동시에 돌리지 않는다)
-          const frontCanvas = await captureCardCanvas("card-front-export-target", "Front");
-          const backCanvas = await captureCardCanvas("card-back-export-target", "Back");
+          // 캔버스는 글꼴이 아직 없으면 기다리지 않고 대체 글꼴로 그려버리므로, 그리기 전에 필요한 글꼴이 로드될 때까지 기다린다
+          await ensureKoCardFonts(koCardData);
+          const frontCanvas = renderKoCard("front", koCardData);
+          const backCanvas = renderKoCard("back", koCardData);
           const displayName = (lang === "ko" ? nameKo : nameEn).replace(/\s+/g, '');
           const mime = `image/${exportFormat}`;
           const toBlob = (c) => new Promise((resolve) => c.toBlob(resolve, mime, 1.0));
@@ -1476,8 +1171,6 @@
                   <div className="flex items-center gap-3">
                     <button
                       onClick={exportBothCards}
-                      onMouseEnter={() => setHoveredSide(true)}
-                      onMouseLeave={() => setHoveredSide(false)}
                       disabled={isExporting}
                       className="px-5 py-2.5 bg-slate-800 hover:bg-[#333333] text-white rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-50"
                     >
@@ -1488,548 +1181,10 @@
               </div>
               {}
               <div
-                className={`${isCanvasCard ? "border-slate-300" : "bg-[#EFEFEF] border-slate-200"} border rounded-2xl shadow-sm p-6 md:p-10 flex flex-col lg:flex-row flex-wrap items-center justify-center gap-8 lg:gap-10 ${isCanvasCard ? "overflow-hidden py-14 md:py-16" : "overflow-auto"} flex-1 min-h-0`}
-                style={isCanvasCard ? { backgroundImage: "radial-gradient(ellipse at 50% 30%, #F1F1F3 0%, #D6D6DB 100%)" } : undefined}
+                className="border-slate-300 border rounded-2xl shadow-sm p-6 md:p-10 flex flex-col lg:flex-row flex-wrap items-center justify-center gap-8 lg:gap-10 overflow-hidden py-14 md:py-16 flex-1 min-h-0"
+                style={{ backgroundImage: "radial-gradient(ellipse at 50% 30%, #F1F1F3 0%, #D6D6DB 100%)" }}
               >
-                {isCanvasCard ? (
-                  <KoFlipStage data={koCardData} fontsTick={koFontsTick} />
-                ) : (
-                <React.Fragment>
-                {/* FRONT SIDE CARD */}
-                <div className="flex flex-col items-center gap-3 w-full lg:w-auto">
-                  <div ref={frontCardRef} className={`card-dimension rounded-xl shadow-lg overflow-hidden bg-white border border-slate-200 transition-all ${
-                    hoveredSide ? 'outline outline-4 outline-black' : ''
-                  }`}>
-                    <div id="card-front-target" className="card-inner-exact" style={{ transform: `scale(${frontScale})` }}>
-                      {/* CLE ROBOTICS 로고 이미지 (business card 폴더 내 index.html과 동일 경로, SVG - 고해상도 추출 시 깨지지 않음)
-                          - 카드 비율을 90mm x 50mm(9:5)로 넓히면서, 좌측 마진이 폭 변경에 따라 밀리지 않도록 %가 아닌 고정 px로 지정
-                            (기존 5.69% × 255px ≈ 14.51px 마진을 그대로 유지) */}
-                      <div style={{ position: "absolute", left: "14.51px", top: "12px", width: "46px", height: "19px" }}>
-                        <img
-                          alt="CLE ROBOTICS Symbol"
-                          crossOrigin="anonymous"
-                          style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
-                          src="https://raw.githubusercontent.com/cle-vision/cle-tools/main/business-card/logo-card.svg"
-                          onError={(e) => {
-                            e.target.onerror = null;
-                            console.error("[CLE 명함] 로고 로딩 실패:", e.target.src);
-                            e.target.style.display = "none";
-                          }}
-                        />
-                      </div>
-                      {/* 클레로보틱스 주식회사 / CLE Robotics Inc. (영문/일본어 모드: 이메일 텍스트와 세로 정렬)
-                          - 우측 마진(한글) 및 연락처 블록과의 정렬(영문/일본어)이 카드 폭 변경에도 유지되도록 고정 px 사용
-                          - 일본어 모드는 CLE Robotics Inc. / クレロボティクス株式会社 두 줄을 함께 표기 */}
-                      <div style={{ position: "absolute", top: "8.87%", left: "131px", display: "flex", flexDirection: "column" }}>
-                        <p style={{
-                          fontFamily: "Pretendard, sans-serif", fontWeight: 700, fontStyle: "normal",
-                          fontSize: "7.5px", color: "black", whiteSpace: "nowrap", wordBreak: "break-word", lineHeight: "normal", margin: 0
-                        }}>
-                          CLE Robotics Inc.
-                        </p>
-                        <p style={{
-                          fontFamily: "'Noto Sans JP', sans-serif", fontWeight: 700, fontStyle: "normal",
-                          fontSize: "7.5px", color: "black", whiteSpace: "nowrap", wordBreak: "break-word", lineHeight: "normal", margin: 0, marginTop: "2px"
-                        }}>
-                          クレロボティクス株式会社
-                        </p>
-                      </div>
-                      {/* 우측 정보 블록 (연락처 + 주소)
-                          주의: html2canvas(1.4.1)는 flexbox의 gap 속성을 안정적으로 지원하지 않아,
-                          미리보기(실제 브라우저)와 추출 이미지(html2canvas 렌더링) 사이에 간격/정렬이 어긋나는 원인이 된다.
-                          그래서 이 영역 전체는 gap 대신 margin 기반으로 간격을 주어, 두 렌더링 결과가 항상 동일하도록 한다.
-                          구분선은 별도 요소가 아니라 연락처 블록/주소 블록 각자의 좌측 테두리(border-left)로만 그린다.
-                          주소 블록이 좌측 이름/직무/직급 블록과 같은 기준(하단 8.01%)으로 정렬되어야 하므로, 연락처+주소를
-                          하나의 flex column으로 묶어 전체를 bottom 기준으로 배치한다 - 주소 블록(마지막 자식)이 항상
-                          컨테이너 맨 아래에 붙고, 연락처 블록은 주소 블록 바로 위에 고정된 간격(marginTop)으로 붙는다.
-                          이렇게 하면 언어별로 주소 줄 수가 달라져도(한글/영문은 본사+영문 2블록, 일본어는 본사 1블록만)
-                          연락처-주소 사이 간격은 항상 일정하게 유지된다. 대신 연락처 블록 자체의 카드 상단 기준 절대
-                          위치는 언어마다(주소 블록 높이만큼) 달라질 수 있다 - 이는 의도된 트레이드오프다. */}
-                      <div style={{
-                        position: "absolute",
-                        left: "125.4px",
-                        bottom: "8.01%",
-                        width: "148px",
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "flex-start"
-                      }}>
-                        <div style={{
-                          display: "flex", flexDirection: "column", alignItems: "flex-start",
-                          fontFamily: "Pretendard, sans-serif", fontWeight: 500, fontStyle: "normal",
-                          fontSize: "6.7px", color: "black", lineHeight: "normal", wordBreak: "break-word",
-                          borderLeft: "1px solid #EE272C", paddingLeft: "5px", boxSizing: "border-box"
-                        }}>
-                          <p style={{ margin: 0 }}>{email}@clerobotics.com</p>
-                          <p style={{ margin: 0, marginTop: "3.4px" }}>Mobile: +82.{mobile}</p>
-                          <p style={{ margin: 0, marginTop: "3.4px" }}>Office: +82.{activeLocationPhone.t}</p>
-                          <p style={{ margin: 0, marginTop: "3.4px" }}>Fax: +82.{activeLocationPhone.f}</p>
-                        </div>
-                        <div style={{
-                          display: "flex", flexDirection: "column", alignItems: "flex-start",
-                          fontStyle: "normal", color: "#727272", wordBreak: "break-word",
-                          borderLeft: "1px solid #EE272C", paddingLeft: "5px", boxSizing: "border-box",
-                          marginTop: "10.2px"
-                        }}>
-                            {addressBlocks.map((block, idx) => {
-                              // 주소 줄(예: "04778 서울 성동구...")은 예전에는 고정 음수 letterSpacing으로
-                              // 강제로 좁혀서 폭을 맞췄는데, 이 방식은 폰트 고유의 글자 간격(커닝)과 별개로
-                              // 모든 글자 사이를 똑같이 밀어붙이기 때문에 특정 글자 조합(예: "77")에서만
-                              // 유독 더 달라붙어 보이는 들쭉날쭉한 결과를 낳았다. 이제는 letterSpacing을 아예
-                              // 쓰지 않고, 실제 폭을 측정해서 필요할 때만(초과할 때만) 폰트 크기 자체를
-                              // 비례적으로 살짝 줄이는 방식으로 바꿔, 글자 간격은 항상 폰트 고유 그대로
-                              // 자연스럽게 유지된다.
-                              const addressLineFontSize = Math.min(
-                                ...block.lines.map((line) => getFitFontSize(line, 6.7, 142, 500, block.fontFamily))
-                              );
-                              // 타이틀("Headquarters")과 그 옆의 괄호 부제("(Technology R&D Center)")는
-                              // 글자 크기가 서로 달라 위쪽 기준(top-align)으로 맞추면 부제가 시각적으로
-                              // 너무 위에 떠 보인다. 자동 계산 대신, 부제를 아래로 고정 수치만큼 수동으로
-                              // 내려 타이틀과 자연스럽게 어울리도록 맞춘다(SUB_TEXT_MANUAL_DROP_PX).
-                              // 타이틀 + 괄호 부제가 한 줄(142px)에 안 들어가면(예: "Headquarters (Corporate Management
-                              // Division / R&D Center)") 부제를 타이틀 아래 줄로 내려서 명함 밖으로 넘치지 않게 한다.
-                              const subFits = getTextWidth(block.title, `500 6.7px ${block.fontFamily || "Pretendard, sans-serif"}`) + 2 +
-                                getTextWidth(block.sub || "", `500 5px ${block.fontFamily || "Pretendard, sans-serif"}`) + 0.15 * String(block.sub || "").length <= 142;
-                              return (
-                                <div key={idx} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", width: "142px", flexShrink: 0, fontFamily: "Pretendard, sans-serif", fontWeight: 500, marginTop: idx === 0 ? 0 : "3px" }}>
-                                  <div style={{ display: "flex", flexDirection: subFits ? "row" : "column", alignItems: "flex-start", lineHeight: "normal", whiteSpace: "nowrap", flexShrink: 0, color: "black" }}>
-                                    <p style={{ fontSize: "6.7px", margin: 0 }}>{block.title}</p>
-                                    <p style={subFits
-                                      ? { fontSize: "5px", margin: 0, marginLeft: `${2 - jaAddressGapReduction}px`, marginTop: `${SUB_TEXT_MANUAL_DROP_PX}px`, letterSpacing: "0.15px" }
-                                      : { fontSize: "5px", margin: 0, marginTop: "0.6px", letterSpacing: "0.15px" }}>{block.sub}</p>
-                                  </div>
-                                  <div style={{ fontFamily: block.fontFamily, fontSize: `${addressLineFontSize}px`, flexShrink: 0, marginTop: "2px" }}>
-                                    {block.lines.map((line, lIdx) => (
-                                      <p key={lIdx} style={{ lineHeight: "normal", margin: 0, whiteSpace: "nowrap" }}>{line}</p>
-                                    ))}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                      </div>
-                      {/* 이름 / 직무(부서) / 직급 블록
-                          - 절대 위치가 아니라, 직급(맨 아래 블록)을 카드 하단 8.01% 기준으로 고정하고
-                            그 위로 동일한 간격(GROUP_GAP)을 두고 이름·직무·직급 순으로 쌓는 구조.
-                          - 부서(파트)가 없는 임직원(대표이사/CTO/CPO 등)은 직무 블록을 통째로 건너뛰어,
-                            이름-직급 간격이 그대로 1칸(GROUP_GAP)으로 유지된다. */}
-                      {/* html2canvas의 gap 미지원 문제를 피하기 위해 이 영역도 margin 기반으로 간격을 준다 */}
-                      <div style={{
-                        position: "absolute", left: "14.51px", bottom: "8.01%",
-                        display: "flex", flexDirection: "column"
-                      }}>
-                        {/* 이름 (한글모드: 국문 메인+영문 보조 / 영문모드: 영문만 메인, "성, (줄바꿈) 이름" 2줄 표기 /
-                            일본어모드: 한자 이름(큰 글자) 위에 가타카나 읽기(작은 글자)를 글자 그룹별로 쌓아 표기 - html2canvas가
-                            <ruby>/<rt> 태그를 안정적으로 지원하지 않으므로 실제 ruby 마크업 대신 margin 기반 flex column으로 흉내낸다) */}
-                        <div style={{ display: "flex", alignItems: "flex-end" }}>
-                          {(nameJaGroups || []).map((g, i) => (
-                            <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", marginLeft: i === 0 ? 0 : "3px" }}>
-                              <p style={{
-                                fontFamily: "'Noto Sans JP', sans-serif", fontWeight: 500, fontStyle: "normal",
-                                fontSize: "5px", color: "#727272", whiteSpace: "nowrap", lineHeight: "normal", margin: 0
-                              }}>
-                                {g.kana}
-                              </p>
-                              <p style={{
-                                fontFamily: "'Noto Sans JP', sans-serif", fontWeight: 700, fontStyle: "normal",
-                                fontSize: "12px", color: "black", whiteSpace: "nowrap", lineHeight: "normal", margin: 0
-                              }}>
-                                {g.kanji}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                        {/* 직무 (부서) - 부서 정보가 있을 때만 렌더링. 부서명이 길면 우측 블록 구분선과 겹치지 않도록 폰트 크기를 자동으로 줄인다. */}
-                        {hasDept && (
-                          <div style={{ display: "flex", flexDirection: "column", marginTop: "5px" }}>
-                            <p style={{
-                              fontFamily: deptFontFamily, fontWeight: 500, fontStyle: "normal",
-                              fontSize: `${deptFontSize}px`, color: "#ee2a2e", whiteSpace: "nowrap", lineHeight: "normal", margin: 0
-                            }}>
-                              {deptText}
-                            </p>
-                          </div>
-                        )}
-                        {/* 직급 - 직급명이 길면(예: "책임연구원 | 리드 | 기업부설연구소장") 우측 블록 구분선과 겹치지 않도록 폰트 크기를 자동으로 줄인다. */}
-                        <div style={{ display: "flex", flexDirection: "column", marginTop: hasDept ? "1.67px" : "5px" }}>
-                          <p style={{
-                            fontFamily: titleFontFamily, fontWeight: 500, fontStyle: "normal",
-                            fontSize: `${titleFontSize}px`, color: "#ee2a2e", whiteSpace: "nowrap", lineHeight: "normal", margin: 0
-                          }}>
-                            {titleText}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                {/* 명함 앞면 다운로드 전용 숨김 사본 - 화면에 보이는 미리보기(card-front-target)와 완전히 동일한 마크업이지만,
-                    반응형 미리보기용 transform:scale()을 전혀 적용하지 않은 항상 원본 배율(275.4x153) 그대로의 사본이다.
-                    미리보기 쪽은 화면 폭에 따라 frontScale이 계속 바뀌고, html2canvas는 onclone에서 그 transform을
-                    다시 되돌리는 방식에 의존했는데, 이 되돌리기 타이밍/환경에 따라 추출 결과가 미리보기와 달라지는
-                    문제가 있었다. 그래서 다운로드 버튼은 이 사본을 직접 캡처해 그런 변수 자체를 없앤다.
-                    position:fixed + 화면 밖(left:-9999px)으로 배치해 사용자에게는 보이지 않지만, display:none이
-                    아니므로 html2canvas가 정상적으로 캡처할 수 있다. */}
-                <div
-                  id="card-front-export-target"
-                  className="card-inner-exact"
-                  style={{ position: "fixed", top: 0, left: "-9999px", pointerEvents: "none" }}
-                  aria-hidden="true"
-                >
-                  {/* CLE ROBOTICS 로고 이미지 (business card 폴더 내 index.html과 동일 경로, SVG - 고해상도 추출 시 깨지지 않음)
-                      - 카드 비율을 90mm x 50mm(9:5)로 넓히면서, 좌측 마진이 폭 변경에 따라 밀리지 않도록 %가 아닌 고정 px로 지정
-                        (기존 5.69% × 255px ≈ 14.51px 마진을 그대로 유지) */}
-                  <div style={{ position: "absolute", left: "14.51px", top: "12px", width: "46px", height: "19px" }}>
-                    <img
-                      alt="CLE ROBOTICS Symbol"
-                      crossOrigin="anonymous"
-                      style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
-                      src="https://raw.githubusercontent.com/cle-vision/cle-tools/main/business-card/logo-card.svg"
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        console.error("[CLE 명함] 로고 로딩 실패:", e.target.src);
-                        e.target.style.display = "none";
-                      }}
-                    />
-                  </div>
-                  {/* 클레로보틱스 주식회사 / CLE Robotics Inc. (영문/일본어 모드: 이메일 텍스트와 세로 정렬)
-                      - 우측 마진(한글) 및 연락처 블록과의 정렬(영문/일본어)이 카드 폭 변경에도 유지되도록 고정 px 사용
-                      - 일본어 모드는 CLE Robotics Inc. / クレロボティクス株式会社 두 줄을 함께 표기 */}
-                  <div style={{ position: "absolute", top: "3%", left: "131px", display: "flex", flexDirection: "column" }}>
-                    <p style={{
-                      fontFamily: "Pretendard, sans-serif", fontWeight: 700, fontStyle: "normal",
-                      fontSize: "7.5px", color: "black", whiteSpace: "nowrap", wordBreak: "break-word", lineHeight: "normal", margin: 0
-                    }}>
-                      CLE Robotics Inc.
-                    </p>
-                    <p style={{
-                      fontFamily: "'Noto Sans JP', sans-serif", fontWeight: 700, fontStyle: "normal",
-                      fontSize: "7.5px", color: "black", whiteSpace: "nowrap", wordBreak: "break-word", lineHeight: "normal", margin: 0, marginTop: "2px"
-                    }}>
-                      クレロボティクス株式会社
-                    </p>
-                  </div>
-                  {/* 우측 정보 블록 (연락처 + 주소)
-                      주의: html2canvas(1.4.1)는 flexbox의 gap 속성을 안정적으로 지원하지 않아,
-                      미리보기(실제 브라우저)와 추출 이미지(html2canvas 렌더링) 사이에 간격/정렬이 어긋나는 원인이 된다.
-                      그래서 이 영역 전체는 gap 대신 margin 기반으로 간격을 주어, 두 렌더링 결과가 항상 동일하도록 한다.
-                      구분선은 별도 요소가 아니라 연락처 블록/주소 블록 각자의 좌측 테두리(border-left)로만 그린다.
-                      주소 블록이 좌측 이름/직무/직급 블록과 같은 기준(하단 8.01%)으로 정렬되어야 하므로, 연락처+주소를
-                      하나의 flex column으로 묶어 전체를 bottom 기준으로 배치한다 - 주소 블록(마지막 자식)이 항상
-                      컨테이너 맨 아래에 붙고, 연락처 블록은 주소 블록 바로 위에 고정된 간격(marginTop)으로 붙는다.
-                      이렇게 하면 언어별로 주소 줄 수가 달라져도(한글/영문은 본사+영문 2블록, 일본어는 본사 1블록만)
-                      연락처-주소 사이 간격은 항상 일정하게 유지된다. 대신 연락처 블록 자체의 카드 상단 기준 절대
-                      위치는 언어마다(주소 블록 높이만큼) 달라질 수 있다 - 이는 의도된 트레이드오프다. */}
-                  <div style={{
-                    position: "absolute",
-                    left: "125.4px",
-                    bottom: "7.68%",
-                    width: "148px",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "flex-start"
-                  }}>
-                    <div style={{
-                      position: "relative",
-                      display: "flex", flexDirection: "column", alignItems: "flex-start",
-                      fontFamily: "Pretendard, sans-serif", fontWeight: 500, fontStyle: "normal",
-                      fontSize: "6.7px", color: "black", lineHeight: "normal", wordBreak: "break-word",
-                      paddingLeft: "5px", boxSizing: "border-box"
-                    }}>
-                      {/* 구분선을 border-left 대신 별도의 절대위치 요소로 분리 - 다운로드 캡처(html2canvas)에서
-                          텍스트와 테두리가 서로 다르게 밀려 보이는 현상이 확인되어, 구분선만 독립적으로
-                          아래로 40px(2208 기준, 원본 5px) 추가 이동할 수 있도록 텍스트와 분리했다. */}
-                      <div style={{ position: "absolute", left: 0, top: "5px", bottom: "-5px", width: "1px", background: "#EE272C" }} />
-                      <p style={{ margin: 0 }}>{email}@clerobotics.com</p>
-                      <p style={{ margin: 0, marginTop: "3.4px" }}>Mobile: +82.{mobile}</p>
-                      <p style={{ margin: 0, marginTop: "3.4px" }}>Office: +82.{activeLocationPhone.t}</p>
-                      <p style={{ margin: 0, marginTop: "3.4px" }}>Fax: +82.{activeLocationPhone.f}</p>
-                    </div>
-                    <div style={{
-                      position: "relative",
-                      display: "flex", flexDirection: "column", alignItems: "flex-start",
-                      fontStyle: "normal", color: "#727272", wordBreak: "break-word",
-                      paddingLeft: "5px", boxSizing: "border-box",
-                      marginTop: "10.2px"
-                    }}>
-                        <div style={{ position: "absolute", left: 0, top: "5px", bottom: "-5px", width: "1px", background: "#EE272C" }} />
-                        {addressBlocks.map((block, idx) => {
-                          const addressLineFontSize = Math.min(
-                            ...block.lines.map((line) => getFitFontSize(line, 6.7, 142, 500, block.fontFamily))
-                          );
-                          // 이 사본(card-front-export-target)은 html2canvas로 캡처되는 다운로드 전용 사본이다.
-                          // 모바일에서 받은 실제 다운로드 이미지(2208×1224)를 기준으로, 데스크톱 다운로드보다
-                          // 부제를 추가로 더 내려야 한다는 피드백을 반영해 모바일 다운로드에서만 더 내린다.
-                          const exportSubDropPx = SUB_TEXT_MANUAL_DROP_PX + (isMobile ? MOBILE_DOWNLOAD_SUB_TEXT_EXTRA_DROP_PX : 0);
-                          return (
-                            <div key={idx} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", width: "142px", flexShrink: 0, fontFamily: "Pretendard, sans-serif", fontWeight: 500, marginTop: idx === 0 ? 0 : "3px" }}>
-                              <div style={{ display: "flex", alignItems: "flex-start", lineHeight: "normal", whiteSpace: "nowrap", flexShrink: 0, color: "black" }}>
-                                <p style={{ fontSize: "6.7px", margin: 0 }}>{block.title}</p>
-                                {/* letterSpacing은 일부러 넣지 않는다 - html2canvas는 letter-spacing이 걸린 텍스트의
-                                    글자 간격을 실제 CSS 엔진처럼 균일하게 재현하지 못하고, 글자쌍에 따라 들쑥날쑥하게
-                                    (어떤 글자는 딱 붙고 어떤 글자는 크게 벌어지는 식으로) 캡처하는 경우가 있다
-                                    (04778 자간 문제와 동일한 원인 계열). 그래서 letterSpacing 없이 폰트 고유 간격만 사용한다. */}
-                                <p style={{ fontSize: "5px", margin: 0, marginLeft: `${2 - jaAddressGapReduction}px`, marginTop: `${exportSubDropPx}px` }}>{block.sub}</p>
-                              </div>
-                              <div style={{ fontFamily: block.fontFamily, fontSize: `${addressLineFontSize}px`, flexShrink: 0, marginTop: "2px" }}>
-                                {block.lines.map((line, lIdx) => (
-                                  <p key={lIdx} style={{ lineHeight: "normal", margin: 0, whiteSpace: "nowrap" }}>{line}</p>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                  </div>
-                  {/* 이름 / 직무(부서) / 직급 블록
-                      - 절대 위치가 아니라, 직급(맨 아래 블록)을 카드 하단 8.01% 기준으로 고정하고
-                        그 위로 동일한 간격(GROUP_GAP)을 두고 이름·직무·직급 순으로 쌓는 구조.
-                      - 부서(파트)가 없는 임직원(대표이사/CTO/CPO 등)은 직무 블록을 통째로 건너뛰어,
-                        이름-직급 간격이 그대로 1칸(GROUP_GAP)으로 유지된다. */}
-                  {/* html2canvas의 gap 미지원 문제를 피하기 위해 이 영역도 margin 기반으로 간격을 준다 */}
-                  <div style={{
-                    position: "absolute", left: "14.51px", bottom: "8.01%",
-                    display: "flex", flexDirection: "column"
-                  }}>
-                    {/* 이름 (한글모드: 국문 메인+영문 보조 / 영문모드: 영문만 메인, "성, (줄바꿈) 이름" 2줄 표기 /
-                        일본어모드: 한자 이름(큰 글자) 위에 가타카나 읽기(작은 글자)를 글자 그룹별로 쌓아 표기 - html2canvas가
-                        <ruby>/<rt> 태그를 안정적으로 지원하지 않으므로 실제 ruby 마크업 대신 margin 기반 flex column으로 흉내낸다) */}
-                    <div style={{ display: "flex", alignItems: "flex-end" }}>
-                      {(nameJaGroups || []).map((g, i) => (
-                        <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", marginLeft: i === 0 ? 0 : "3px" }}>
-                          <p style={{
-                            fontFamily: "'Noto Sans JP', sans-serif", fontWeight: 500, fontStyle: "normal",
-                            fontSize: "5px", color: "#727272", whiteSpace: "nowrap", lineHeight: "normal", margin: 0
-                          }}>
-                            {g.kana}
-                          </p>
-                          <p style={{
-                            fontFamily: "'Noto Sans JP', sans-serif", fontWeight: 700, fontStyle: "normal",
-                            fontSize: "12px", color: "black", whiteSpace: "nowrap", lineHeight: "normal", margin: 0
-                          }}>
-                            {g.kanji}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                    {/* 직무 (부서) - 부서 정보가 있을 때만 렌더링. 부서명이 길면 우측 블록 구분선과 겹치지 않도록 폰트 크기를 자동으로 줄인다. */}
-                    {hasDept && (
-                      <div style={{ display: "flex", flexDirection: "column", marginTop: "5px" }}>
-                        <p style={{
-                          fontFamily: deptFontFamily, fontWeight: 500, fontStyle: "normal",
-                          fontSize: `${deptFontSize}px`, color: "#ee2a2e", whiteSpace: "nowrap", lineHeight: "normal", margin: 0
-                        }}>
-                          {deptText}
-                        </p>
-                      </div>
-                    )}
-                    {/* 직급 - 직급명이 길면(예: "책임연구원 | 리드 | 기업부설연구소장") 우측 블록 구분선과 겹치지 않도록 폰트 크기를 자동으로 줄인다. */}
-                    <div style={{ display: "flex", flexDirection: "column", marginTop: hasDept ? "1.67px" : "5px" }}>
-                      <p style={{
-                        fontFamily: titleFontFamily, fontWeight: 500, fontStyle: "normal",
-                        fontSize: `${titleFontSize}px`, color: "#ee2a2e", whiteSpace: "nowrap", lineHeight: "normal", margin: 0
-                      }}>
-                        {titleText}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                {/* BACK SIDE CARD */}
-                <div className="flex flex-col items-center gap-3 w-full lg:w-auto">
-                  <div ref={backCardRef} className={`card-dimension rounded-xl shadow-lg overflow-hidden bg-[#ef4136] transition-all ${
-                    hoveredSide ? 'outline outline-4 outline-black' : ''
-                  }`}>
-                    <div
-                      id="card-back-target"
-                      className="card-inner-exact"
-                      style={{ background: "#ef4136", fontFamily: "'Pretendard', sans-serif", transform: `scale(${backScale})` }}
-                    >
-                      {/* 홈페이지 QR 코드 (좌측 상단) - 정사각형, 크기는 우측 "회사 소개(클레로보틱스는~)" 텍스트 블록의
-                          상단부터 하단의 웹사이트 URL 텍스트 하단까지의 높이와 동일하게, 위치는 "회사 소개" 텍스트와 위쪽 정렬,
-                          하단의 CLEROBOTICS 워드마크 로고와 좌측 정렬을 맞춘다. 모든 언어(한글/영문/일본어) 공통. */}
-                      <div style={{ position: "absolute", top: "9.72%", left: "7.96%", width: "44.5px", height: "44.5px" }}>
-                        <img
-                          alt="Homepage QR"
-                          crossOrigin="anonymous"
-                          style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
-                          src="https://raw.githubusercontent.com/cle-vision/cle-tools/main/business-card/homepageQR.svg"
-                          onError={(e) => {
-                            e.target.onerror = null;
-                            console.error("[CLE 명함] 홈페이지 QR 로딩 실패:", e.target.src);
-                            e.target.style.display = "none";
-                          }}
-                        />
-                      </div>
-                      {/* 회사 소개 */}
-                      <div style={{
-                        position: "absolute",
-                        top: "9.72%",
-                        right: "20px",
-                        color: "white",
-                        textAlign: "right",
-                        whiteSpace: "nowrap",
-                        wordBreak: "break-word"
-                      }}>
-                        <React.Fragment>
-                          <p style={{ fontFamily: "'Noto Sans JP', sans-serif", fontSize: "6.7px", lineHeight: "9px", whiteSpace: "pre", margin: 0, fontWeight: 500 }}>クレロボティクスは</p>
-                          <p style={{ fontFamily: "'Noto Sans JP', sans-serif", fontSize: "6.7px", lineHeight: "9px", whiteSpace: "pre", margin: 0, fontWeight: 500 }}>3Dマシンビジョンおよびロボットアプリケーションを</p>
-                          <p style={{ fontFamily: "'Noto Sans JP', sans-serif", fontSize: "6.7px", lineHeight: "9px", whiteSpace: "pre", margin: 0, fontWeight: 500 }}>開発しています。</p>
-                        </React.Fragment>
-                      </div>
-                      {/* 웹사이트 URL */}
-                      <p style={{
-                        position: "absolute",
-                        top: "32.91%",
-                        right: "7.84%",
-                        left: "64.31%",
-                        fontSize: "6.7px",
-                        color: "white",
-                        textAlign: "right",
-                        letterSpacing: "0.335px",
-                        whiteSpace: "nowrap",
-                        wordBreak: "break-word",
-                        lineHeight: "normal",
-                        margin: 0,
-                        fontWeight: 400
-                      }}>
-                        www.clerobotics.com
-                      </p>
-                      {/* CLEROBOTICS 로고 (SVG 인라인) */}
-                      <div style={{
-                        position: "absolute",
-                        top: "76.24%",
-                        right: "5.29%",
-                        bottom: "9.79%",
-                        left: "7.96%"
-                      }}>
-                        <svg
-                          style={{ display: "block", width: "100%", height: "100%" }}
-                          fill="none"
-                          viewBox="0 0 221.2 19.7"
-                          preserveAspectRatio="none"
-                        >
-                          <path d="M1.7 0.5C1.2 0.8 0.8 1.2 0.5 1.7C0.2 2.2 0 2.8 0 3.4V14.3C0 14.9 0.2 15.5 0.5 16C0.8 16.5 1.2 16.9 1.7 17.2C2.2 17.5 2.8 17.7 3.4 17.7H17.7V14.4H4.1C3.8 14.4 3.6 14.4 3.5 14.2C3.3 14 3.3 13.8 3.3 13.6V4.1C3.3 3.8 3.3 3.6 3.5 3.5C3.7 3.4 3.9 3.3 4.1 3.3H17.7V0H3.4C2.8 0 2.2 0.2 1.7 0.5Z" fill="#BA131D"/>
-                          <path d="M24.1 0H20.8V17.8H38.6V14.6H24.1V0Z" fill="#BA131D"/>
-                          <path d="M40.6 14.8C40.6 16.5 42 17.9 43.7 17.9H57V14.6H43.9V10.6H57V7.3H43.9V3.3H57V0H40.6V14.7V14.8Z" fill="#BA131D"/>
-                          <path d="M84.1 0.5C83.6 0.2 83 0 82.4 0H68.1V3.3H82.3H82.5C82.5 3.3 82.5 3.4 82.5 3.5V8C82.5 8 82.5 8.1 82.5 8.2C82.5 8.2 82.4 8.2 82.3 8.2H71.7H71.5C71.5 8.2 71.5 8.1 71.5 8V4.2H68.2V17.6H71.5V11.5H77.3L82.4 17.6H86V16.7L81.6 11.5H82.6C83.2 11.5 83.8 11.3 84.3 11C84.8 10.7 85.2 10.3 85.6 9.8C85.9 9.3 86.1 8.7 86.1 8.1V3.3C86.1 2.7 85.9 2.1 85.6 1.6C85.3 1.1 84.9 0.700002 84.3 0.400002L84.1 0.5Z" fill="#BA131D"/>
-                          <path d="M101.5 0H94C91.1 0 88.8 2.3 88.8 5.2V12.7C88.8 15.6 91.1 17.9 94 17.9H101.5C104.4 17.9 106.7 15.6 106.7 12.7V5.2C106.7 2.3 104.4 0 101.5 0ZM103.3 12.7C103.3 13.7 102.5 14.5 101.5 14.5H94C93 14.5 92.2 13.7 92.2 12.7V5.2C92.2 4.2 93 3.4 94 3.4H101.5C102.5 3.4 103.3 4.2 103.3 5.2V12.7Z" fill="#BA131D"/>
-                          <path d="M127.7 5.3C127.7 2.4 125.3 0 122.4 0H109.8V17.9H122.4C125.3 17.9 127.7 15.5 127.7 12.6V12.4C127.7 11 127.2 9.8 126.3 8.8C127.2 7.9 127.7 6.6 127.7 5.2V5.3ZM113.2 3.4H122.4C123.4 3.4 124.3 4.2 124.3 5.3C124.3 6.4 123.5 7.2 122.4 7.2H113.2V3.4ZM124.3 12.6C124.3 13.6 123.5 14.5 122.4 14.5H113.2V10.5H122.4C123.4 10.5 124.3 11.3 124.3 12.4V12.6Z" fill="#BA131D"/>
-                          <path d="M143.5 0H136C133.1 0 130.8 2.3 130.8 5.2V12.7C130.8 15.6 133.1 17.9 136 17.9H143.5C146.4 17.9 148.7 15.6 148.7 12.7V5.2C148.7 2.3 146.4 0 143.5 0ZM145.3 12.7C145.3 13.7 144.5 14.5 143.5 14.5H136C135 14.5 134.2 13.7 134.2 12.7V5.2C134.2 4.2 135 3.4 136 3.4H143.5C144.5 3.4 145.3 4.2 145.3 5.2V12.7Z" fill="#BA131D"/>
-                          <path d="M150.9 3.3H158.2V17.8H161.5V3.3H168.7V0H150.9V3.3Z" fill="#BA131D"/>
-                          <path d="M173.9 0H170.7V17.8H173.9V0Z" fill="#BA131D"/>
-                          <path d="M178.6 0.5C178.1 0.8 177.7 1.2 177.4 1.7C177.1 2.2 176.9 2.8 176.9 3.4V14.3C176.9 14.9 177.1 15.5 177.4 16C177.7 16.5 178.1 16.9 178.6 17.2C179.1 17.5 179.7 17.7 180.3 17.7H194.6V14.4H181C180.7 14.4 180.5 14.4 180.4 14.2C180.2 14 180.2 13.8 180.2 13.6V4.1C180.2 3.8 180.2 3.6 180.4 3.5C180.6 3.4 180.8 3.3 181 3.3H194.6V0H180.3C179.7 0 179.1 0.2 178.6 0.5Z" fill="#BA131D"/>
-                          <path d="M214.7 9.6C214.4 9.2 214.1 8.9 213.8 8.6C213.5 8.3 213.1 8.1 212.7 7.9C212.3 7.7 211.9 7.6 211.5 7.5C211.1 7.5 210.7 7.4 210.4 7.4H203C202.4 7.4 201.9 7.2 201.6 6.9C201.3 6.5 201.1 6.1 201.1 5.4C201.1 4.7 201.3 4.3 201.6 3.9C201.9 3.5 202.4 3.3 203 3.3H215.2V0.1H203C202.5 0.1 201.9 0.1 201.3 0.4C200.7 0.6 200.1 0.9 199.6 1.3C199.1 1.7 198.7 2.3 198.3 2.9C198 3.6 197.8 4.4 197.8 5.4C197.8 6.4 198 7.2 198.3 7.9C198.6 8.6 199.1 9.1 199.6 9.5C200.1 9.9 200.7 10.2 201.3 10.4C201.9 10.6 202.5 10.7 203 10.7H210.4C210.7 10.7 211 10.7 211.2 10.8C211.4 10.8 211.7 11 211.8 11.2C212 11.4 212.1 11.6 212.2 11.8C212.2 12 212.3 12.3 212.3 12.6C212.3 13.2 212.1 13.7 211.8 14.1C211.5 14.5 211 14.6 210.4 14.6H197.6V17.8H210.4C210.7 17.8 211.1 17.8 211.5 17.7C211.9 17.7 212.3 17.5 212.7 17.3C213.1 17.1 213.4 16.9 213.8 16.6C214.2 16.3 214.5 16 214.7 15.6C215 15.2 215.2 14.8 215.3 14.3C215.4 13.8 215.5 13.2 215.5 12.6C215.5 12 215.5 11.4 215.3 10.9C215.1 10.4 214.9 9.9 214.7 9.6Z" fill="#BA131D"/>
-                          <path d="M217.5 16V19.7H219.7C220.5 19.7 221.2 19 221.2 18.2V16H217.5Z" fill="#BA131D"/>
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                {/* 명함 뒷면 다운로드 전용 숨김 사본 - 앞면과 동일한 이유로, card-back-target의 반응형
-                    transform:scale()을 전혀 적용하지 않은 항상 원본 배율(275.4x153) 그대로의 사본을 별도로 두고
-                    다운로드는 이 사본을 캡처한다. */}
-                <div
-                  id="card-back-export-target"
-                  className="card-inner-exact"
-                  style={{ position: "fixed", top: 0, left: "-9999px", background: "#ef4136", fontFamily: "'Pretendard', sans-serif", pointerEvents: "none" }}
-                  aria-hidden="true"
-                >
-                  {/* 홈페이지 QR 코드 (좌측 상단) - 정사각형, 크기는 우측 "회사 소개(클레로보틱스는~)" 텍스트 블록의
-                      상단부터 하단의 웹사이트 URL 텍스트 하단까지의 높이와 동일하게, 위치는 "회사 소개" 텍스트와 위쪽 정렬,
-                      하단의 CLEROBOTICS 워드마크 로고와 좌측 정렬을 맞춘다. 모든 언어(한글/영문/일본어) 공통. */}
-                  <div style={{ position: "absolute", top: "9.72%", left: "7.96%", width: "44.5px", height: "44.5px" }}>
-                    <img
-                      alt="Homepage QR"
-                      crossOrigin="anonymous"
-                      style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
-                      src="https://raw.githubusercontent.com/cle-vision/cle-tools/main/business-card/homepageQR.svg"
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        console.error("[CLE 명함] 홈페이지 QR 로딩 실패:", e.target.src);
-                        e.target.style.display = "none";
-                      }}
-                    />
-                  </div>
-                  {/* 회사 소개 */}
-                  <div style={{
-                    position: "absolute",
-                    top: "9.72%",
-                    right: "20px",
-                    color: "white",
-                    textAlign: "right",
-                    whiteSpace: "nowrap",
-                    wordBreak: "break-word",
-                    transform: `translateY(-${BACK_TEXT_MANUAL_UP_PX}px)`
-                  }}>
-                    <React.Fragment>
-                      <p style={{ fontFamily: "'Noto Sans JP', sans-serif", fontSize: "6.7px", lineHeight: "9px", whiteSpace: "pre", margin: 0, fontWeight: 500 }}>クレロボティクスは</p>
-                      <p style={{ fontFamily: "'Noto Sans JP', sans-serif", fontSize: "6.7px", lineHeight: "9px", whiteSpace: "pre", margin: 0, fontWeight: 500 }}>3Dマシンビジョンおよびロボットアプリケーションを</p>
-                      <p style={{ fontFamily: "'Noto Sans JP', sans-serif", fontSize: "6.7px", lineHeight: "9px", whiteSpace: "pre", margin: 0, fontWeight: 500 }}>開発しています。</p>
-                    </React.Fragment>
-                  </div>
-                  {/* 웹사이트 URL */}
-                  <p style={{
-                    position: "absolute",
-                    top: "32.91%",
-                    right: "7.84%",
-                    left: "64.31%",
-                    fontSize: "6.7px",
-                    color: "white",
-                    textAlign: "right",
-                    letterSpacing: "0.335px",
-                    whiteSpace: "nowrap",
-                    wordBreak: "break-word",
-                    lineHeight: "normal",
-                    margin: 0,
-                    fontWeight: 400,
-                    transform: `translateY(-${BACK_TEXT_MANUAL_UP_PX}px)`
-                  }}>
-                    www.clerobotics.com
-                  </p>
-                  {/* CLEROBOTICS 로고 (SVG 인라인) */}
-                  <div style={{
-                    position: "absolute",
-                    top: "76.24%",
-                    right: "5.29%",
-                    bottom: "9.79%",
-                    left: "7.96%"
-                  }}>
-                    <svg
-                      style={{ display: "block", width: "100%", height: "100%" }}
-                      fill="none"
-                      viewBox="0 0 221.2 19.7"
-                      preserveAspectRatio="none"
-                    >
-                      <path d="M1.7 0.5C1.2 0.8 0.8 1.2 0.5 1.7C0.2 2.2 0 2.8 0 3.4V14.3C0 14.9 0.2 15.5 0.5 16C0.8 16.5 1.2 16.9 1.7 17.2C2.2 17.5 2.8 17.7 3.4 17.7H17.7V14.4H4.1C3.8 14.4 3.6 14.4 3.5 14.2C3.3 14 3.3 13.8 3.3 13.6V4.1C3.3 3.8 3.3 3.6 3.5 3.5C3.7 3.4 3.9 3.3 4.1 3.3H17.7V0H3.4C2.8 0 2.2 0.2 1.7 0.5Z" fill="#BA131D"/>
-                      <path d="M24.1 0H20.8V17.8H38.6V14.6H24.1V0Z" fill="#BA131D"/>
-                      <path d="M40.6 14.8C40.6 16.5 42 17.9 43.7 17.9H57V14.6H43.9V10.6H57V7.3H43.9V3.3H57V0H40.6V14.7V14.8Z" fill="#BA131D"/>
-                      <path d="M84.1 0.5C83.6 0.2 83 0 82.4 0H68.1V3.3H82.3H82.5C82.5 3.3 82.5 3.4 82.5 3.5V8C82.5 8 82.5 8.1 82.5 8.2C82.5 8.2 82.4 8.2 82.3 8.2H71.7H71.5C71.5 8.2 71.5 8.1 71.5 8V4.2H68.2V17.6H71.5V11.5H77.3L82.4 17.6H86V16.7L81.6 11.5H82.6C83.2 11.5 83.8 11.3 84.3 11C84.8 10.7 85.2 10.3 85.6 9.8C85.9 9.3 86.1 8.7 86.1 8.1V3.3C86.1 2.7 85.9 2.1 85.6 1.6C85.3 1.1 84.9 0.700002 84.3 0.400002L84.1 0.5Z" fill="#BA131D"/>
-                      <path d="M101.5 0H94C91.1 0 88.8 2.3 88.8 5.2V12.7C88.8 15.6 91.1 17.9 94 17.9H101.5C104.4 17.9 106.7 15.6 106.7 12.7V5.2C106.7 2.3 104.4 0 101.5 0ZM103.3 12.7C103.3 13.7 102.5 14.5 101.5 14.5H94C93 14.5 92.2 13.7 92.2 12.7V5.2C92.2 4.2 93 3.4 94 3.4H101.5C102.5 3.4 103.3 4.2 103.3 5.2V12.7Z" fill="#BA131D"/>
-                      <path d="M127.7 5.3C127.7 2.4 125.3 0 122.4 0H109.8V17.9H122.4C125.3 17.9 127.7 15.5 127.7 12.6V12.4C127.7 11 127.2 9.8 126.3 8.8C127.2 7.9 127.7 6.6 127.7 5.2V5.3ZM113.2 3.4H122.4C123.4 3.4 124.3 4.2 124.3 5.3C124.3 6.4 123.5 7.2 122.4 7.2H113.2V3.4ZM124.3 12.6C124.3 13.6 123.5 14.5 122.4 14.5H113.2V10.5H122.4C123.4 10.5 124.3 11.3 124.3 12.4V12.6Z" fill="#BA131D"/>
-                      <path d="M143.5 0H136C133.1 0 130.8 2.3 130.8 5.2V12.7C130.8 15.6 133.1 17.9 136 17.9H143.5C146.4 17.9 148.7 15.6 148.7 12.7V5.2C148.7 2.3 146.4 0 143.5 0ZM145.3 12.7C145.3 13.7 144.5 14.5 143.5 14.5H136C135 14.5 134.2 13.7 134.2 12.7V5.2C134.2 4.2 135 3.4 136 3.4H143.5C144.5 3.4 145.3 4.2 145.3 5.2V12.7Z" fill="#BA131D"/>
-                      <path d="M150.9 3.3H158.2V17.8H161.5V3.3H168.7V0H150.9V3.3Z" fill="#BA131D"/>
-                      <path d="M173.9 0H170.7V17.8H173.9V0Z" fill="#BA131D"/>
-                      <path d="M178.6 0.5C178.1 0.8 177.7 1.2 177.4 1.7C177.1 2.2 176.9 2.8 176.9 3.4V14.3C176.9 14.9 177.1 15.5 177.4 16C177.7 16.5 178.1 16.9 178.6 17.2C179.1 17.5 179.7 17.7 180.3 17.7H194.6V14.4H181C180.7 14.4 180.5 14.4 180.4 14.2C180.2 14 180.2 13.8 180.2 13.6V4.1C180.2 3.8 180.2 3.6 180.4 3.5C180.6 3.4 180.8 3.3 181 3.3H194.6V0H180.3C179.7 0 179.1 0.2 178.6 0.5Z" fill="#BA131D"/>
-                      <path d="M214.7 9.6C214.4 9.2 214.1 8.9 213.8 8.6C213.5 8.3 213.1 8.1 212.7 7.9C212.3 7.7 211.9 7.6 211.5 7.5C211.1 7.5 210.7 7.4 210.4 7.4H203C202.4 7.4 201.9 7.2 201.6 6.9C201.3 6.5 201.1 6.1 201.1 5.4C201.1 4.7 201.3 4.3 201.6 3.9C201.9 3.5 202.4 3.3 203 3.3H215.2V0.1H203C202.5 0.1 201.9 0.1 201.3 0.4C200.7 0.6 200.1 0.9 199.6 1.3C199.1 1.7 198.7 2.3 198.3 2.9C198 3.6 197.8 4.4 197.8 5.4C197.8 6.4 198 7.2 198.3 7.9C198.6 8.6 199.1 9.1 199.6 9.5C200.1 9.9 200.7 10.2 201.3 10.4C201.9 10.6 202.5 10.7 203 10.7H210.4C210.7 10.7 211 10.7 211.2 10.8C211.4 10.8 211.7 11 211.8 11.2C212 11.4 212.1 11.6 212.2 11.8C212.2 12 212.3 12.3 212.3 12.6C212.3 13.2 212.1 13.7 211.8 14.1C211.5 14.5 211 14.6 210.4 14.6H197.6V17.8H210.4C210.7 17.8 211.1 17.8 211.5 17.7C211.9 17.7 212.3 17.5 212.7 17.3C213.1 17.1 213.4 16.9 213.8 16.6C214.2 16.3 214.5 16 214.7 15.6C215 15.2 215.2 14.8 215.3 14.3C215.4 13.8 215.5 13.2 215.5 12.6C215.5 12 215.5 11.4 215.3 10.9C215.1 10.4 214.9 9.9 214.7 9.6Z" fill="#BA131D"/>
-                      <path d="M217.5 16V19.7H219.7C220.5 19.7 221.2 19 221.2 18.2V16H217.5Z" fill="#BA131D"/>
-                    </svg>
-                  </div>
-                </div>
-                </React.Fragment>
-                )}
-              </div>
-              {/* Bottom Info Notice */}
-              <div className="bg-amber-50/60 border border-amber-100 rounded-xl p-4 text-xs text-slate-600 shrink-0 flex gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <div>
-                  <p className="font-extrabold text-slate-700">명함 이미지 추출 안내</p>
-                  <p className="text-slate-500 mt-0.5">
-                    상단의 <b>[한글/English]</b> 토글로 언어를 선택한 뒤 <b>[명함 이미지 다운로드]</b> 버튼을 누르면 앞면·뒷면 고화질 이미지 2장이 한 번에 내보내집니다. (PC는 ZIP 파일 1개로 저장되며, 모바일은 공유 시트에서 한 번에 저장할 수 있습니다.)
-                  </p>
-                  <p className="text-slate-500 mt-0.5">개인 정보에 오류가 있을 경우, 디자이너에게 수정요청(DM) 바랍니다.</p>
-                </div>
+                <KoFlipStage data={koCardData} fontsTick={koFontsTick} />
               </div>
             </div>
           </main>
