@@ -383,7 +383,15 @@
     }
     // 은박이 아닌(일반 인쇄) 부분을 그린다 - 배경, 앞면의 이름/연락처/주소/웹사이트
     // side: "front" | "back" / d: { lang("ko"|"en"), nameKo, nameEn, deptKo, titleKo, deptEn, titleEn, mobile, email, location }
+    // 부서/직급 값에 줄바꿈이 들어 있으면(이메일 서명기는 두 번째 줄 설명을 보여주려고 줄바꿈을 넣는다) 명함에는 첫 줄만 쓴다.
+    // 캔버스 fillText는 줄바꿈을 공백으로 처리해 두 줄이 한 줄로 이어 붙기 때문이다. 줄바꿈이 없는 값은 그대로다.
+    function koFirstLine(v) { return String(v == null ? "" : v).split(/\r?\n/)[0]; }
     function koDrawBase(ctx, S, side, d) {
+      d = Object.assign({}, d, {
+        deptKo: koFirstLine(d.deptKo), titleKo: koFirstLine(d.titleKo),
+        deptEn: koFirstLine(d.deptEn), titleEn: koFirstLine(d.titleEn),
+        deptJa: koFirstLine(d.deptJa), titleJa: koFirstLine(d.titleJa)
+      });
       const cw = KO_PT_W * S, ch = KO_PT_H * S;
       ctx.clearRect(0, 0, cw, ch);
       try { ctx.fontKerning = "normal"; } catch (e) {}
