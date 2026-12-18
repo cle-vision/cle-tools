@@ -168,6 +168,9 @@
     // 비율 그대로 유지되도록 하기 위함이다 (px로 쓴 값들이 카드와 따로 놀지 않는다).
     const KO_STAGE_W = 500;
     const KO_STAGE_H = (KO_STAGE_W * 50) / 90;
+    // 기울기: 명함 가장자리에서 최대 10도, 가장자리 바깥으로 명함 폭/높이의 25%(KO_TILT_ZONE = 1.5, 명함 중심~가장자리 = 1)까지는
+    // 같은 비율로 더 기울어 최대 15도. 그 밖으로 나가면 원래 자세로 돌아온다.
+    const KO_TILT_ZONE = 1.5;
     const KO_EDGE_T = 8; // 미리보기 종이 두께(px) - 실제 비율보다 조금 과장해서 기울였을 때 옆면이 보이게 한다
     const KO_EDGE_COLOR = "#363431"; // 종이를 자른 옆면 색 (잉크가 닿지 않은 종이 단면이라 면보다 살짝 밝다)
     // 은박(포일) 조명의 기본 위치 - 마우스가 없을 때와 다운로드 이미지가 이 위치를 쓴다 (-1 ~ 1, 카드 중심 기준)
@@ -683,7 +686,7 @@
           if (!c || !base) return;
           const ctx = c.getContext("2d");
           ctx.drawImage(base, 0, 0);
-          koDrawFoil(ctx, c.width / KO_PT_W, side, { x: KO_FOIL_REST.x + s.x * 0.9, y: KO_FOIL_REST.y + s.y * 0.9 });
+          koDrawFoil(ctx, c.width / KO_PT_W, side, { x: KO_FOIL_REST.x + Math.max(-1, Math.min(1, s.x)) * 0.9, y: KO_FOIL_REST.y + Math.max(-1, Math.min(1, s.y)) * 0.9 });
           ctx.drawImage(koPaperGrain(), 0, 0); // 종이 질감 (미리보기 전용)
         });
         // 그림자: 카드가 옆으로 설수록(뒤집히는 중간) 폭이 좁아져, 카드 밑에 평평한 판이 남아 보이지 않는다
@@ -702,7 +705,7 @@
         }
         const w = wrapRef.current;
         if (w) {
-          w.style.transform = `perspective(1000px) rotateX(${(-s.y * 7).toFixed(2)}deg) rotateY(${(s.x * 10).toFixed(2)}deg)`;
+          w.style.transform = `perspective(1000px) rotateX(${(-s.y * 10).toFixed(2)}deg) rotateY(${(s.x * 10).toFixed(2)}deg)`;
         }
       };
       // 데이터/폰트가 바뀌면 은박을 뺀 바탕 레이어를 다시 만든다
@@ -717,7 +720,10 @@
         paintRef.current();
       }, [dataKey, fontsTick]);
       const startLoop = useRef(null);
-      // 마우스/터치 위치 추적 (화면 전체 기준) - 부드럽게 따라오도록 매 프레임 조금씩 보간한다
+      // 마우스/터치 위치 추적 - 명함과 그 주변(KO_TILT_ZONE)에 마우스가 있을 때만 따라 움직이고, 그 밖으로 나가면 원래 자세로 돌아온다.
+      // 위치는 명함 크기 기준 -1 ~ 1(명함 가장자리 = 최대 10도)이고, 가장자리 바깥으로 KO_TILT_ZONE(명함 폭/높이의 25%)까지는 같은 비율로 더 기울어 최대 15도가 된다.
+      // 기울어진 카드 모양이 아니라 기울지 않았을 때의 카드 자리(hostRef)를 기준으로 해서, 가장자리에서 카드가 기울며 포인터에서 벗어나 깜빡이는 일이 없다.
+      // 부드럽게 따라오도록 매 프레임 조금씩 보간한다
       useEffect(() => {
         const s = st.current;
         const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; // 움직임 줄이기 설정이면 기울기 고정
@@ -730,18 +736,24 @@
         };
         const kick = () => { if (!s.raf) s.raf = requestAnimationFrame(loop); };
         startLoop.current = kick;
-        if (reduce) return () => { if (s.raf) cancelAnimationFrame(s.raf); s.raf = 0; };
+        const host = hostRef.current;
+        if (reduce || !host) return () => { if (s.raf) cancelAnimationFrame(s.raf); s.raf = 0; };
         const onMove = (e) => {
-          s.tx = (e.clientX / window.innerWidth) * 2 - 1;
-          s.ty = (e.clientY / window.innerHeight) * 2 - 1;
+          const r = host.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          const u = ((e.clientX - r.left) / r.width) * 2 - 1;
+          const v = ((e.clientY - r.top) / r.height) * 2 - 1;
+          if (Math.abs(u) <= KO_TILT_ZONE && Math.abs(v) <= KO_TILT_ZONE) { s.tx = u; s.ty = v; } else { s.tx = 0; s.ty = 0; }
           kick();
         };
         const onLeave = () => { s.tx = 0; s.ty = 0; kick(); };
         window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointercancel", onLeave);
         document.addEventListener("mouseleave", onLeave);
         window.addEventListener("blur", onLeave);
         return () => {
           window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointercancel", onLeave);
           document.removeEventListener("mouseleave", onLeave);
           window.removeEventListener("blur", onLeave);
           if (s.raf) cancelAnimationFrame(s.raf);
@@ -976,10 +988,11 @@
           setNameKo(matched.nameKo);
           setNameEn(matched.nameEn);
           // 명함에는 본부·그룹을 빼고 팀만 표시한다 (팀 필드가 없는 문서는 기존 deptKo/deptEn 사용)
-          setDeptKo(matched.teamKo !== undefined ? matched.teamKo : matched.deptKo);
-          setDeptEn(matched.teamEn !== undefined ? matched.teamEn : matched.deptEn);
-          setTitleKo(matched.titleKo);
-          setTitleEn(matched.titleEn);
+          // 관리자 페이지에서 "명함 표시" 값(cardTeam*/cardTitle*)을 따로 정해 둔 사람은 그 값을, 아니면 서명과 같은 값을 쓴다.
+          setDeptKo(matched.cardTeamKo !== undefined ? matched.cardTeamKo : (matched.teamKo !== undefined ? matched.teamKo : matched.deptKo));
+          setDeptEn(matched.cardTeamEn !== undefined ? matched.cardTeamEn : (matched.teamEn !== undefined ? matched.teamEn : matched.deptEn));
+          setTitleKo(matched.cardTitleKo !== undefined ? matched.cardTitleKo : matched.titleKo);
+          setTitleEn(matched.cardTitleEn !== undefined ? matched.cardTitleEn : matched.titleEn);
           setMobile(matched.mobile);
           setEmail(matched.email);
           setLocationType(matched.location || "hq");
