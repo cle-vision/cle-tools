@@ -179,6 +179,9 @@
   </script>
   <style>
     body { font-family: 'Noto Sans KR', sans-serif; }
+    /* 키보드(Tab)로 이동했을 때의 포커스 표시는 브라우저 기본(파랑) 대신 #333333 - 마우스 클릭에는 나타나지 않는다(:focus-visible) */
+    :focus-visible { outline: 2px solid #333333; outline-offset: 2px; }
+    input, select, textarea { accent-color: #333333; caret-color: #333333; }
   </style>
 </head>
 <body>
@@ -210,8 +213,32 @@
       name: "", birth: "", nameKo: "", nameEn: "",
       divKo: "", divEn: "", groupKo: "", groupEn: "", teamKo: "", teamEn: "",
       titleKo: "", titleEn: "",
+      cardTeamKo: "", cardTeamEn: "", cardTitleKo: "", cardTitleEn: "",
       mobile: "", email: "", location: "hq", jobKo: "", jobEn: "", joinDate: "", probationDate: "", leaveDate: "", onboarding: true,
       hasJapanese: false, nameJaGroups: [], deptJa: "", titleJa: ""
+    };
+
+    // 명함 이미지에만 쓰는 표시값(팀·직급). 이메일 서명 생성기는 이 값을 쓰지 않는다.
+    // 화면(폼)에서는 항상 값이 채워져 있고, 기본값은 이메일 서명용 값과 같다. (직급에 줄바꿈이 있으면 명함에는 첫 줄만 쓰므로 기본값도 첫 줄)
+    // Firebase에는 "서명용 값과 다른 경우"에만 저장하고, 같으면 저장하지 않는다 → 저장하지 않은 항목은 명함도 서명용 값을 그대로 따라간다.
+    const cardFirstLine = (v) => String(v == null ? "" : v).split(/\r?\n/)[0].trim();
+    // [명함 항목, 서명용 항목, 서명용 값 → 명함 기본값]
+    const CARD_LINKS = [
+      ["cardTeamKo", "teamKo", (v) => String(v || "").trim()],
+      ["cardTeamEn", "teamEn", (v) => String(v || "").trim()],
+      ["cardTitleKo", "titleKo", cardFirstLine],
+      ["cardTitleEn", "titleEn", cardFirstLine]
+    ];
+    // 서명용 값을 바꿀 때, 명함 값이 (바꾸기 전) 서명용 값과 같은 상태였다면 명함 값도 같이 따라가게 한다. 따로 고친 명함 값은 그대로 둔다.
+    const syncCardFields = (prev, next) => {
+      let out = next;
+      CARD_LINKS.forEach(([card, main, derive]) => {
+        if (next[main] !== prev[main] && String(prev[card]) === derive(prev[main])) {
+          if (out === next) out = { ...next };
+          out[card] = derive(next[main]);
+        }
+      });
+      return out;
     };
 
     // [온보딩] 뱃지 — 눈에 잘 띄도록 주황 바탕
@@ -302,7 +329,9 @@
       // 등록/수정 폼 모달
       const [showForm, setShowForm] = useState(false);
       const [editingIndex, setEditingIndex] = useState(null); // null = 신규 등록
-      const [form, setForm] = useState(emptyForm);
+      const [form, setFormRaw] = useState(emptyForm);
+      // 폼 값을 바꿀 때마다 명함 값이 서명용 값을 따라가야 하는지 함께 처리한다 (폼을 통째로 새로 채울 때는 setFormRaw 사용)
+      const setForm = (u) => setFormRaw((f) => { const n = typeof u === "function" ? u(f) : u; return syncCardFields(f, n); });
       const [formError, setFormError] = useState("");
       const [saving, setSaving] = useState(false);
       const [formTab, setFormTab] = useState("info"); // info: 임직원 정보 | hr: 재직 정보
@@ -449,7 +478,7 @@
       }, [employees]);
 
       const openNewForm = () => {
-        setForm(emptyForm);
+        setFormRaw(emptyForm);
         setEditingIndex(null);
         setFormError("");
         setFormTab("info");
@@ -458,7 +487,7 @@
 
       const openEditForm = (emp) => {
         const realIndex = employees.indexOf(emp);
-        setForm({
+        setFormRaw({
           name: emp.name || "",
           birth: emp.birth || "",
           nameKo: emp.nameKo || "",
@@ -470,6 +499,8 @@
           jobKo: emp.jobKo || emp.job || "", // 예전에 국문 한 칸(job)으로 저장한 값도 읽음
           jobEn: emp.jobEn || "",
           titleEn: emp.titleEn || "",
+          // 명함 표시값: 따로 저장된 값이 없으면 서명용 값과 같게 채워서 보여준다 (빈칸으로 두지 않는다)
+          ...Object.fromEntries(CARD_LINKS.map(([card, main, derive]) => [card, emp[card] !== undefined ? String(emp[card]) : derive(emp[main])])),
           mobile: emp.mobile || "",
           email: emp.email || "",
           location: emp.location || "hq",
@@ -552,6 +583,11 @@
           ...(form.jobEn.trim() ? { jobEn: form.jobEn.trim() } : {}),
           onboarding: !!form.onboarding
         };
+        // 명함 표시값: 서명용 값과 다를 때만 저장 (같으면 저장하지 않아, 서명용 값을 바꾸면 명함도 따라간다)
+        CARD_LINKS.forEach(([card, main, derive]) => {
+          const v = String(form[card] == null ? "" : form[card]).trim();
+          if (v !== derive(record[main])) record[card] = v;
+        });
         // 재직 정보 (모두 선택 항목, YYYY-MM-DD)
         const dateLabel = { joinDate: "입사일", probationDate: "온보딩 통과일", leaveDate: "퇴사일" };
         for (const k of ["joinDate", "probationDate", "leaveDate"]) {
@@ -663,7 +699,7 @@
                     value={pwInput}
                     onChange={(e) => { setPwInput(e.target.value); setPwError(""); }}
                     placeholder="관리자 비밀번호"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#FF4747] transition-all"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 py-2.5 text-xs font-semibold focus:outline-none focus:border-[#333333] transition-all"
                     autoFocus
                     required
                   />
@@ -673,7 +709,7 @@
                     aria-label={showPw ? "비밀번호 숨기기" : "비밀번호 보기"}
                     aria-pressed={showPw}
                     title={showPw ? "비밀번호 숨기기" : "비밀번호 보기"}
-                    className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg grid place-items-center transition-all ${showPw ? "text-[#FF4747] bg-red-50" : "text-slate-400 hover:text-[#FF4747] hover:bg-red-50"}`}
+                    className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg grid place-items-center transition-all ${showPw ? "text-[#333333] bg-slate-100" : "text-slate-400 hover:text-[#333333] hover:bg-slate-100"}`}
                   >
                     {showPw ? (
                       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1" /><path d="M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="M2 2l20 20" /></svg>
@@ -690,7 +726,7 @@
                 <button
                   type="submit"
                   disabled={signingIn || authChecking}
-                  className="w-full py-3 bg-[#FF4747] hover:bg-[#FF4747]/90 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-100 disabled:opacity-60"
+                  className="w-full py-3 bg-[#333333] hover:bg-[#333333]/90 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-slate-200 disabled:opacity-60"
                 >
                   {signingIn ? "확인 중..." : "확인"}
                 </button>
@@ -735,7 +771,7 @@
               <button
                 onClick={openNewForm}
                 disabled={loadState !== "loaded"}
-                className="flex-1 sm:flex-none whitespace-nowrap px-4 py-2 bg-[#FF4747] hover:bg-[#FF4747]/90 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-100 disabled:opacity-50"
+                className="flex-1 sm:flex-none whitespace-nowrap px-4 py-2 bg-[#333333] hover:bg-[#333333]/90 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-slate-200 disabled:opacity-50"
               >
                 + 신규 등록
               </button>
@@ -764,7 +800,7 @@
                 <button
                   onClick={() => importInputRef.current && importInputRef.current.click()}
                   disabled={importing}
-                  className="mt-3 px-4 py-2 bg-[#FF4747] hover:bg-[#FF4747]/90 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-100 disabled:opacity-60"
+                  className="mt-3 px-4 py-2 bg-[#333333] hover:bg-[#333333]/90 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-slate-200 disabled:opacity-60"
                 >
                   {importing ? "불러오는 중..." : "employees.json 파일 선택해서 불러오기"}
                 </button>
@@ -807,7 +843,7 @@
                 {(locationFilter !== "all" || deptFilter !== "all" || onboardingFilter !== "all" || search.trim()) && (
                   <button
                     onClick={() => { setLocationFilter("all"); setDeptFilter("all"); setOnboardingFilter("all"); setSearch(""); }}
-                    className="shrink-0 whitespace-nowrap text-[11px] font-bold text-slate-500 hover:text-[#FF4747] transition-all"
+                    className="shrink-0 whitespace-nowrap text-[11px] font-bold text-slate-500 hover:text-[#333333] transition-all"
                   >
                     ↺ 필터 초기화
                   </button>
@@ -817,7 +853,7 @@
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="이름, 소속·그룹·팀, 직무, 이메일로 검색"
-                  className="bg-white border border-white rounded-lg px-3 py-1.5 text-xs w-full lg:w-60 focus:outline-none focus:border-[#FF4747] transition-all"
+                  className="bg-white border border-white rounded-lg px-3 py-1.5 text-xs w-full lg:w-60 focus:outline-none focus:border-[#333333] transition-all"
                 />
               </div>
             </div>
@@ -903,6 +939,9 @@
                               <div className="text-[10px] text-slate-400 break-words leading-tight mt-0.5">{emp[lv + "En"]}</div>
                             </>
                           ) : <span className="text-slate-300">-</span>}
+                          {lv === "team" && emp.cardTeamKo !== undefined && String(emp.cardTeamKo).trim() !== String(emp.teamKo || "").trim() && (
+                            <div className="mt-1 text-[10px] font-bold text-[#FF4747] break-keep">명함: {emp.cardTeamKo || "(표시 안 함)"}</div>
+                          )}
                         </td>
                       ))}
                       {/* 직무 · 직급: 소속/그룹/팀과 같이 국문 위, 영문 아래 */}
@@ -914,6 +953,9 @@
                               {en && <div className="text-[10px] text-slate-400 break-words whitespace-pre-line leading-tight mt-0.5">{en}</div>}
                             </>
                           ) : <span className="text-slate-300">-</span>}
+                          {k === 1 && emp.cardTitleKo !== undefined && String(emp.cardTitleKo).trim() !== cardFirstLine(emp.titleKo) && (
+                            <div className="mt-1 text-[10px] font-bold text-[#FF4747] break-keep">명함: {emp.cardTitleKo || "(표시 안 함)"}</div>
+                          )}
                         </td>
                       ))}
                       <td className="px-2.5 py-2.5 text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">+82.{emp.mobile}</td>
@@ -932,7 +974,7 @@
                       </td>
                       <td className="px-2.5 py-2.5 text-right">
                         <div className="whitespace-nowrap">
-                          <button onClick={() => openEditForm(emp)} className="text-slate-500 hover:text-[#FF4747] font-bold px-1.5 py-1 transition-all">수정</button>
+                          <button onClick={() => openEditForm(emp)} className="text-slate-500 hover:text-[#333333] font-bold px-1.5 py-1 transition-all">수정</button>
                           <button onClick={() => setDeleteTarget(employees.indexOf(emp))} className="text-slate-400 hover:text-red-500 font-bold px-1.5 py-1 transition-all">삭제</button>
                         </div>
                       </td>
@@ -966,7 +1008,7 @@
                       <p className="text-[11px] text-slate-400 mt-0.5">{emp.nameKo} · {emp.nameEn}</p>
                     </div>
                     <div className="flex gap-1 shrink-0">
-                      <button onClick={() => openEditForm(emp)} className="text-slate-500 hover:text-[#FF4747] font-bold px-2 py-1 text-xs transition-all">수정</button>
+                      <button onClick={() => openEditForm(emp)} className="text-slate-500 hover:text-[#333333] font-bold px-2 py-1 text-xs transition-all">수정</button>
                       <button onClick={() => setDeleteTarget(employees.indexOf(emp))} className="text-slate-400 hover:text-red-500 font-bold px-2 py-1 text-xs transition-all">삭제</button>
                     </div>
                   </div>
@@ -979,6 +1021,9 @@
                     <div className="col-span-2"><span className="text-slate-400">팀</span> {emp.teamKo || "-"}</div>
                     <div className="col-span-2"><span className="text-slate-400">직무</span> {emp.jobKo || emp.job || emp.jobEn || "-"}{(emp.jobKo || emp.job) && emp.jobEn && <span className="text-slate-400"> / {emp.jobEn}</span>}</div>
                     <div className="col-span-2 whitespace-pre-line"><span className="text-slate-400">직급</span> {emp.titleKo} <span className="text-slate-400">/ {emp.titleEn}</span></div>
+                    {(emp.cardTeamKo !== undefined && String(emp.cardTeamKo).trim() !== String(emp.teamKo || "").trim()) || (emp.cardTitleKo !== undefined && String(emp.cardTitleKo).trim() !== cardFirstLine(emp.titleKo)) ? (
+                      <div className="col-span-2 text-[#FF4747] font-bold">명함: {[emp.cardTeamKo !== undefined ? emp.cardTeamKo : emp.teamKo, emp.cardTitleKo !== undefined ? emp.cardTitleKo : cardFirstLine(emp.titleKo)].filter(Boolean).join(" | ")}</div>
+                    ) : null}
                     <div className="col-span-2 truncate"><span className="text-slate-400">이메일</span> {emp.email}@clerobotics.com</div>
                   </div>
                 </div>
@@ -1027,19 +1072,19 @@
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">성명 (인증용)</label>
-                      <input type="text" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="예: 홍길동" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                      <input type="text" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="예: 홍길동" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">생년월일 MMDD (인증용)</label>
-                      <input type="text" maxLength="4" value={form.birth} onChange={(e) => setForm({...form, birth: e.target.value})} placeholder="예: 0520" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                      <input type="text" maxLength="4" value={form.birth} onChange={(e) => setForm({...form, birth: e.target.value})} placeholder="예: 0520" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">국문 성명 (띄어쓰기 포함)</label>
-                      <input type="text" value={form.nameKo} onChange={(e) => setForm({...form, nameKo: e.target.value})} placeholder="예: 홍 길 동" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                      <input type="text" value={form.nameKo} onChange={(e) => setForm({...form, nameKo: e.target.value})} placeholder="예: 홍 길 동" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">영문 성명</label>
-                      <input type="text" value={form.nameEn} onChange={(e) => setForm({...form, nameEn: e.target.value.toUpperCase()})} placeholder="예: HONG, GILDONG" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                      <input type="text" value={form.nameEn} onChange={(e) => setForm({...form, nameEn: e.target.value.toUpperCase()})} placeholder="예: HONG, GILDONG" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333]" />
                     </div>
                     <div className="col-span-2 bg-slate-50/70 border border-slate-200/70 rounded-xl p-3 space-y-2">
                       <div className="flex justify-between items-center">
@@ -1060,8 +1105,8 @@
                         {[["div", "소속", "예: 기술연구소"], ["group", "그룹", "예: AI소프트웨어개발그룹"], ["team", "팀", "예: AI소프트웨어1팀"]].map(([lv, label, ph]) => (
                           <div key={lv} className="space-y-1">
                             <span className="text-[10px] font-bold text-slate-500 block">{label}</span>
-                            <input type="text" list={"dl-" + lv} value={form[lv + "Ko"]} onChange={(e) => setLevelKo(lv, e.target.value)} placeholder={ph} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
-                            <input type="text" value={form[lv + "En"]} onChange={(e) => setForm({...form, [lv + "En"]: e.target.value})} placeholder="영문" className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747] text-slate-500" />
+                            <input type="text" list={"dl-" + lv} value={form[lv + "Ko"]} onChange={(e) => setLevelKo(lv, e.target.value)} placeholder={ph} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333]" />
+                            <input type="text" value={form[lv + "En"]} onChange={(e) => setForm({...form, [lv + "En"]: e.target.value})} placeholder="영문" className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333] text-slate-500" />
                             <datalist id={"dl-" + lv}>{Array.from(levelMaps[lv].keys()).sort((x, y) => x.localeCompare(y, "ko", { numeric: true })).map((k) => <option key={k} value={k} />)}</datalist>
                           </div>
                         ))}
@@ -1070,8 +1115,8 @@
                     <div className="col-span-2 bg-slate-50/70 border border-slate-200/70 rounded-xl p-3 space-y-2">
                       <label className="text-[10px] font-bold text-slate-400 uppercase block">직무 <span className="normal-case font-medium">— 국문·영문 중 하나만 써도 돼요</span></label>
                       <div className="grid grid-cols-2 gap-2">
-                        <input type="text" list="dl-job" value={form.jobKo} onChange={(e) => setJobKo(e.target.value)} placeholder="국문 (예: 비전 알고리즘 개발)" className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
-                        <input type="text" value={form.jobEn} onChange={(e) => setForm({...form, jobEn: e.target.value})} placeholder="영문 (예: Vision Algorithm Development)" className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747] text-slate-500" />
+                        <input type="text" list="dl-job" value={form.jobKo} onChange={(e) => setJobKo(e.target.value)} placeholder="국문 (예: 비전 알고리즘 개발)" className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333]" />
+                        <input type="text" value={form.jobEn} onChange={(e) => setForm({...form, jobEn: e.target.value})} placeholder="영문 (예: Vision Algorithm Development)" className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333] text-slate-500" />
                         <datalist id="dl-job">{Array.from(jobMap.keys()).sort((a, b) => a.localeCompare(b, "ko")).map((k) => <option key={k} value={k} />)}</datalist>
                       </div>
                     </div>
@@ -1090,23 +1135,47 @@
                           {titlePresets.map((p, idx) => <option key={idx} value={idx}>{p.ko.replace(/\n/g, " / ")}</option>)}
                         </select>
                       </div>
-                      <textarea rows={2} value={form.titleKo} onChange={(e) => setForm({...form, titleKo: e.target.value})} placeholder="엔터로 줄바꿈 가능" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747] resize-y leading-relaxed" />
+                      <textarea rows={2} value={form.titleKo} onChange={(e) => setForm({...form, titleKo: e.target.value})} placeholder="엔터로 줄바꿈 가능" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333] resize-y leading-relaxed" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">영문 직급</label>
-                      <textarea rows={2} value={form.titleEn} onChange={(e) => setForm({...form, titleEn: e.target.value})} placeholder="예: Co-Founder | CEO | Ph.D. (엔터) Ph.D. in Robotics and Artificial Intelligence" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747] resize-y leading-relaxed" />
+                      <textarea rows={2} value={form.titleEn} onChange={(e) => setForm({...form, titleEn: e.target.value})} placeholder="예: Co-Founder | CEO | Ph.D. (엔터) Ph.D. in Robotics and Artificial Intelligence" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333] resize-y leading-relaxed" />
+                    </div>
+                    <div className="col-span-2 bg-slate-50/70 border border-slate-200/70 rounded-xl p-3 space-y-2">
+                      <div className="flex justify-between items-center">
+                        <label className="text-[10px] font-bold text-slate-400 uppercase block">명함 표시 (팀 · 직급) <span className="normal-case font-medium">— 명함 이미지에만 적용돼요. 이메일 서명은 위 값 그대로예요</span></label>
+                        <button
+                          type="button"
+                          onClick={() => setFormRaw((f) => ({ ...f, ...Object.fromEntries(CARD_LINKS.map(([card, main, derive]) => [card, derive(f[main])])) }))}
+                          className="text-[10px] font-bold text-[#333333] shrink-0"
+                          title="명함 값을 위의 서명용 값과 똑같이 되돌립니다"
+                        >서명과 같게</button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[["cardTeamKo", "팀 (국문)", "teamKo"], ["cardTeamEn", "팀 (영문)", "teamEn"], ["cardTitleKo", "직급 (국문)", "titleKo"], ["cardTitleEn", "직급 (영문)", "titleEn"]].map(([k, label, main]) => {
+                          const derive = CARD_LINKS.find((l) => l[0] === k)[2];
+                          const differs = String(form[k]).trim() !== derive(form[main]);
+                          return (
+                            <div key={k}>
+                              <span className="text-[10px] font-bold text-slate-500 block mb-1">{label}{differs && <span className="ml-1.5 text-[#FF4747]">서명과 다름</span>}</span>
+                              <input type="text" value={form[k]} onChange={(e) => setForm({...form, [k]: e.target.value})} className={`w-full bg-white border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333] ${differs ? "border-[#FF4747]/50" : "border-slate-200"}`} />
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <p className="text-[10px] text-slate-400 leading-relaxed">위의 팀·직급을 고치면 이 칸도 같이 바뀌어요. 이 칸을 직접 고치면 그 값만 명함에 쓰이고, 직급에 줄바꿈이 있으면 명함에는 첫 줄만 나와요.</p>
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">휴대폰 (+82. 뒤)</label>
                       <div className="relative flex items-center">
                         <span className="absolute left-3 text-xs font-bold text-slate-400 select-none pointer-events-none">+82.</span>
-                        <input type="text" value={form.mobile} onChange={(e) => setForm({...form, mobile: e.target.value})} placeholder="10.1234.5678" className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                        <input type="text" value={form.mobile} onChange={(e) => setForm({...form, mobile: e.target.value})} placeholder="10.1234.5678" className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333]" />
                       </div>
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">이메일 (@clerobotics.com 앞부분)</label>
                       <div className="relative flex items-center">
-                        <input type="text" value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} placeholder="hong" className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-28 py-2 text-xs font-semibold text-right focus:outline-none focus:border-[#FF4747]" />
+                        <input type="text" value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} placeholder="hong" className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-28 py-2 text-xs font-semibold text-right focus:outline-none focus:border-[#333333]" />
                         <span className="absolute right-3 text-[10px] font-bold text-slate-400 select-none pointer-events-none">@clerobotics.com</span>
                       </div>
                     </div>
@@ -1129,7 +1198,7 @@
 
                   <div className="border-t border-slate-100 pt-4">
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" checked={form.hasJapanese} onChange={(e) => setForm({...form, hasJapanese: e.target.checked})} className="w-4 h-4 accent-[#FF4747]" />
+                      <input type="checkbox" checked={form.hasJapanese} onChange={(e) => setForm({...form, hasJapanese: e.target.checked})} className="w-4 h-4 accent-[#333333]" />
                       <span className="text-xs font-bold text-slate-600">일본어 명함 지원 (선택 - 일부 임직원만 해당)</span>
                     </label>
                     {form.hasJapanese && (
@@ -1147,7 +1216,7 @@
                         <div>
                           <div className="flex items-center justify-between mb-1">
                             <label className="text-[10px] font-bold text-slate-400 uppercase block">한자 이름 - 가타카나 읽기 (글자 단위)</label>
-                            <button type="button" onClick={addJaGroupRow} className="text-[10px] font-bold text-[#FF4747]">+ 글자 추가</button>
+                            <button type="button" onClick={addJaGroupRow} className="text-[10px] font-bold text-[#333333]">+ 글자 추가</button>
                           </div>
                           <div className="space-y-1.5">
                             {form.nameJaGroups.map((g, idx) => (
@@ -1175,7 +1244,7 @@
                       <div>
                         <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">입사일</label>
                         <div className="flex items-center gap-1.5">
-                          <input type="date" value={form.joinDate} onChange={(e) => setJoinDate(e.target.value)} className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                          <input type="date" value={form.joinDate} onChange={(e) => setJoinDate(e.target.value)} className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333]" />
                           <button type="button" onClick={() => setForm({...form, joinDate: ""})} className={`text-slate-300 hover:text-red-500 text-xs px-1.5 ${form.joinDate ? "" : "invisible"}`} title="지우기">✕</button>
                         </div>
                       </div>
@@ -1194,7 +1263,7 @@
                               const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
                               setForm((f) => ({ ...f, onboarding: on, probationDate: !on && !f.probationDate ? today : f.probationDate }));
                             }}
-                            className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747] cursor-pointer"
+                            className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333] cursor-pointer"
                           >
                             <option value="on">온보딩 중</option>
                             <option value="done">온보딩 완료</option>
@@ -1204,7 +1273,7 @@
                       <div>
                         <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">온보딩 통과일</label>
                         <div className="flex items-center gap-1.5">
-                          <input type="date" value={form.probationDate} onChange={(e) => setForm({...form, probationDate: e.target.value})} className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                          <input type="date" value={form.probationDate} onChange={(e) => setForm({...form, probationDate: e.target.value})} className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333]" />
                           <button type="button" onClick={() => setForm({...form, probationDate: ""})} className={`text-slate-300 hover:text-red-500 text-xs px-1.5 ${form.probationDate ? "" : "invisible"}`} title="지우기">✕</button>
                         </div>
                       </div>
@@ -1214,7 +1283,7 @@
                       <div>
                         <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">퇴사일</label>
                         <div className="flex items-center gap-1.5">
-                          <input type="date" value={form.leaveDate} onChange={(e) => setForm({...form, leaveDate: e.target.value})} className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF4747]" />
+                          <input type="date" value={form.leaveDate} onChange={(e) => setForm({...form, leaveDate: e.target.value})} className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#333333]" />
                           <button type="button" onClick={() => setForm({...form, leaveDate: ""})} className={`text-slate-300 hover:text-red-500 text-xs px-1.5 ${form.leaveDate ? "" : "invisible"}`} title="지우기">✕</button>
                         </div>
                       </div>
@@ -1230,7 +1299,7 @@
 
                   <div className="flex gap-2 pt-2">
                     <button type="button" onClick={closeForm} className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-xl text-xs font-bold transition-all">취소</button>
-                    <button type="submit" disabled={saving} className="flex-[2] py-3 bg-[#FF4747] hover:bg-[#FF4747]/90 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-100 disabled:opacity-60">
+                    <button type="submit" disabled={saving} className="flex-[2] py-3 bg-[#333333] hover:bg-[#333333]/90 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-slate-200 disabled:opacity-60">
                       {saving ? "저장 중..." : (editingIndex === null ? "등록하기" : "수정 완료")}
                     </button>
                   </div>
@@ -1251,7 +1320,7 @@
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => setDeleteTarget(null)} disabled={deleting} className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-xl text-xs font-bold transition-all">취소</button>
-                  <button onClick={confirmDelete} disabled={deleting} className="flex-1 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-60">{deleting ? "삭제 중..." : "삭제"}</button>
+                  <button onClick={confirmDelete} disabled={deleting} className="flex-1 py-3 bg-[#333333] hover:bg-[#333333]/90 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-60">{deleting ? "삭제 중..." : "삭제"}</button>
                 </div>
               </div>
             </div>
