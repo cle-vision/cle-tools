@@ -1,0 +1,408 @@
+{
+ "v": 1,
+ "S": {
+  "scenario": "custom",
+  "robots": [
+   {
+    "id": 1,
+    "type": "ind",
+    "pose": {
+     "x": 2209,
+     "y": 3316,
+     "z": 0,
+     "yaw": 0
+    },
+    "q": [
+     56.5,
+     -19.5,
+     22.5,
+     83.5,
+     -60.5,
+     8.5
+    ],
+    "ee": "wheel",
+    "gripOpen": 40,
+    "show": true,
+    "wheelHold": false
+   },
+   {
+    "id": 2,
+    "type": "ind",
+    "pose": {
+     "x": 2209,
+     "y": -1304,
+     "z": 0,
+     "yaw": 0
+    },
+    "q": [
+     11,
+     25.5,
+     -2.5,
+     165.5,
+     -77.5,
+     5.5
+    ],
+    "ee": "wheel",
+    "gripOpen": 40,
+    "show": true,
+    "wheelHold": true
+   }
+  ],
+  "cameras": [
+   {
+    "id": 1,
+    "model": "350S",
+    "mount": "hand",
+    "robotId": 1,
+    "hand": {
+     "offX": -410,
+     "offY": 150,
+     "offZ": 310,
+     "tilt": -90,
+     "tiltY": 5,
+     "tiltZ": 0,
+     "roll": 270
+    },
+    "frame": {
+     "x": 600,
+     "y": 0,
+     "h": 510,
+     "w": 800,
+     "d": 800,
+     "fh": 700,
+     "tilt": 0,
+     "yaw": 0,
+     "show": true,
+     "cx": 0,
+     "cy": 0
+    },
+    "fov": {
+     "style": "off",
+     "op": 0.35,
+     "near": true,
+     "focus": true,
+     "far": true,
+     "ray": true,
+     "proj": true,
+     "projOp": 0.65,
+     "projSide": "left",
+     "stripes": 28
+    }
+   },
+   {
+    "id": 2,
+    "model": "350S",
+    "mount": "hand",
+    "robotId": 2,
+    "hand": {
+     "offX": -421,
+     "offY": 163,
+     "offZ": 281,
+     "tilt": -90,
+     "tiltY": 10,
+     "tiltZ": 90,
+     "roll": 0
+    },
+    "frame": {
+     "x": 600,
+     "y": 900,
+     "h": 710,
+     "w": 835,
+     "d": 800,
+     "fh": 900,
+     "tilt": 0,
+     "yaw": 0,
+     "show": true,
+     "cx": 0,
+     "cy": 0
+    },
+    "fov": {
+     "style": "off",
+     "op": 0.35,
+     "near": true,
+     "focus": true,
+     "far": true,
+     "ray": true,
+     "proj": true,
+     "projOp": 0.65,
+     "projSide": "left",
+     "stripes": 28
+    }
+   }
+  ],
+  "activeRobot": 1,
+  "activeCam": 1,
+  "capColor": "#9aa3ad",
+  "indBody": "#e3e6ea",
+  "objects": [
+   {
+    "id": 1,
+    "type": "sedan",
+    "p": {
+     "color": "#a3aaa6",
+     "bumper": "off",
+     "wFL": "off",
+     "wFR": "off",
+     "wRL": "on",
+     "wRR": "on"
+    },
+    "pos": [
+     2382,
+     1038.6,
+     297.4
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": 2,
+    "type": "liftTruck",
+    "p": {
+     "lift": 0,
+     "top": 1500,
+     "stages": 5,
+     "L": 1500,
+     "W": 800,
+     "floor": "on",
+     "color": "#e0a21b",
+     "arm": "#3b3f45"
+    },
+    "pos": [
+     2355,
+     1038.6,
+     10.3
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": 3,
+    "type": "beltConveyor",
+    "p": {
+     "L": 5000,
+     "W": 900,
+     "H": 700,
+     "belt": "#2b2f33"
+    },
+    "pos": [
+     2336,
+     4759.5,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": 4,
+    "type": "wheel",
+    "p": {
+     "d": 650,
+     "pose": "flat",
+     "rim": "#3b3f45"
+    },
+    "pos": [
+     3637.2,
+     4700,
+     700
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": 5,
+    "type": "wheel",
+    "p": {
+     "d": 650,
+     "pose": "flat",
+     "rim": "#3b3f45",
+     "seed": 14
+    },
+    "pos": [
+     1552.7,
+     4700,
+     700
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": 6,
+    "type": "beltConveyor",
+    "p": {
+     "L": 5000,
+     "W": 900,
+     "H": 700,
+     "belt": "#2b2f33",
+     "seed": 14
+    },
+    "pos": [
+     2336,
+     -2665.8,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": 7,
+    "type": "wheel",
+    "p": {
+     "d": 650,
+     "pose": "flat",
+     "rim": "#3b3f45",
+     "seed": 27
+    },
+    "pos": [
+     2700,
+     -2700,
+     700
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": 8,
+    "type": "wheel",
+    "p": {
+     "d": 650,
+     "pose": "flat",
+     "rim": "#3b3f45",
+     "seed": 40
+    },
+    "pos": [
+     437.7,
+     -2700,
+     700
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": 9,
+    "type": "floorTile",
+    "p": {
+     "w": 7000,
+     "l": 9000,
+     "tile": 320
+    },
+    "pos": [
+     2385,
+     1038.6,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": 12,
+    "type": "safetyLine",
+    "p": {
+     "L": 7000,
+     "W": 100
+    },
+    "pos": [
+     2385,
+     -519.5,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": 13,
+    "type": "safetyLine",
+    "p": {
+     "L": 7000,
+     "W": 100,
+     "seed": 14
+    },
+    "pos": [
+     2385,
+     2585.3,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "ghost": {
+   "show": false,
+   "n": 36,
+   "tilt": 22,
+   "pattern": "checker",
+   "layout": "cross",
+   "op": 0.3
+  },
+  "view": {
+   "shadowOp": 0.18,
+   "bg": "studio",
+   "grid": false,
+   "table": false,
+   "axes": false,
+   "labels": false,
+   "shadow": true,
+   "pip": true,
+   "pipMode": "tex",
+   "fov": 35,
+   "proj": "persp",
+   "gridNX": 6,
+   "gridNY": 6
+  },
+  "exp": {
+   "size": "screen",
+   "scale": 2,
+   "transparent": false,
+   "pip": false,
+   "gizmo": true
+  },
+  "jog": {
+   "frame": "base",
+   "step": 5
+  }
+ },
+ "cam": {
+  "p": [
+   10.46019321506079,
+   8.775286690145414,
+   4.937704228693093
+  ],
+  "t": [
+   2.939142357549133,
+   2.3657417822080617,
+   1.1569869102911903
+  ]
+ }
+}
