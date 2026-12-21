@@ -26,6 +26,12 @@
       "desc": "로봇 손과 손 모형의 핀 결합",
       "file": "adamsHand.json"
     },
+     {
+      "id": "wheelTire",
+      "label": "휠 타이어 장착",
+      "desc": "휠 허브 정밀 인식 및 자동장착",
+      "file": "wheelTire.json"
+    },
     {
       "id": "calHand",
       "label": "캘리브레이션 · 핸드아이",
