@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>/* ?view=1: switch to viewer layout before the page paints, so the editor panels never flash */try{var _v=new URLSearchParams(location.search).get('view');if(_v==='1'||_v==='true')document.documentElement.classList.add('viewonly')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CoPick3D 장면 구성기</title>
 <meta name="claude:search" content="3D 비전 카메라와 협동로봇 6축 암, 촬영 대상을 조합해 핸드아이·버드아이·캘리브레이션 장면을 구성하는 인터랙티브 3D 툴. 카메라 모델, 장착 위치, 그리퍼, 관절 각도, 대상체, 시점을 바꾸고 FoV 볼륨과 카메라 시점을 보며 PNG로 캡처한다. 로봇 셀 시뮬레이터, 비전 장면 빌더.">
@@ -125,7 +126,14 @@ main{position:relative;overflow:hidden}
 .vpng{display:none}
 .viewonly #app{grid-template-columns:1fr;grid-template-rows:1fr}
 .viewonly #viewBarL,.viewonly header,.viewonly aside,.viewonly #tlbar,.viewonly #alignBar,.viewonly #guide,.viewonly #pop,.viewonly #ctxMenu,.viewonly #ctxSub{display:none!important}
-.viewonly .vpng{display:flex;align-items:center;gap:6px;position:absolute;left:14px;bottom:14px;z-index:6;height:38px;padding:0 14px;border:0;border-radius:11px;background:#15181d;color:#fff;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.16)}
+.pipShow,#pipHide{display:none}
+.viewonly #pipHide{display:flex;align-items:center;justify-content:center;position:absolute;right:6px;bottom:6px;width:22px;height:22px;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:rgba(20,22,26,.55);color:#fff;cursor:pointer;pointer-events:auto}
+.viewonly #pipHide:hover{background:rgba(20,22,26,.8)}
+.viewonly .pipShow.on{display:flex;align-items:center;justify-content:center;position:absolute;right:14px;bottom:14px;z-index:6;width:40px;height:40px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.94);color:var(--sub);cursor:pointer;box-shadow:0 4px 16px rgba(20,25,35,.08)}
+.viewonly .pipShow.on:hover{color:var(--txt)}
+.viewonly .vrow{position:absolute;left:14px;bottom:14px;display:flex;gap:8px;align-items:stretch;z-index:6}
+.viewonly .vrow .vbar{position:static;transform:none;left:auto;bottom:auto}
+.viewonly .vpng{display:flex;align-items:center;gap:6px;position:static;z-index:6;padding:0 14px;border:0;border-radius:11px;background:#15181d;color:#fff;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.16)}
 .viewonly .vpng:hover{background:#2a2f37}
 #pipFrame{position:absolute;right:14px;bottom:14px;border:2px solid #fff;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
 #pipFrame span{position:absolute;left:8px;top:6px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
@@ -564,6 +572,7 @@ header .menu{left:auto;right:0}
   <div id="pipFrame"><span id="pipTitle">CoPick3D</span><select id="pipCam" aria-label="PiP에 보여 줄 카메라" style="display:none"></select>
     <select id="pipMode" aria-label="CoPick3D 시점 표시 방식"><option value="tex">Texture</option><option value="depth">Depth</option><option value="depthColor">거리 컬러매핑</option></select>
     <div id="pipLegend"><b id="pipNear"></b><i></i><b id="pipFar"></b></div>
+    <button id="pipHide" title="카메라 시점 창 숨기기" aria-label="카메라 시점 창 숨기기"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 8h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
   <div class="tlbar" id="tlbar">
     <span id="tlName"></span>
@@ -596,6 +605,7 @@ header .menu{left:auto;right:0}
     <button class="ic" data-v="fit" data-tip="화면에 맞춤" aria-label="화면에 맞춤"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg></button>
   </div>
   <button class="vpng" id="vPng" title="지금 화면을 PNG로 저장"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>PNG 저장</button>
+  <button class="pipShow" id="pipShow" data-tip="카메라 시점 창 보기" aria-label="카메라 시점 창 보기"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.8" y="3" width="12.4" height="10" rx="1.5"/><rect x="7.6" y="7.6" width="5" height="3.8" rx="0.6" fill="currentColor" stroke="none"/></svg></button>
   <div class="toast" id="toast"></div>
 </main>
 </div>
@@ -633,7 +643,11 @@ import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 // ?view=1 — viewer only (homepage embed): look around, no editing
 const VIEW_MODE = (() => { try { const v = new URLSearchParams(location.search).get('view'); return v === '1' || v === 'true'; } catch (e) { return false; } })();
-if (VIEW_MODE) { document.documentElement.classList.add('viewonly'); window.addEventListener('keydown', e => { if (!e.target.closest?.('#pipCam')) e.stopImmediatePropagation(); }, true); }
+if (VIEW_MODE) {
+  document.documentElement.classList.add('viewonly');
+  // bottom-left row: zoom / fit group, then PNG save right next to it
+  const row = document.createElement('div'); row.className = 'vrow';
+  document.getElementById('main').appendChild(row); row.appendChild(document.getElementById('viewBar')); row.appendChild(document.getElementById('vPng')); window.addEventListener('keydown', e => { if (!e.target.closest?.('#pipCam')) e.stopImmediatePropagation(); }, true); }
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
@@ -3763,6 +3777,7 @@ function pipRect(){
 function layoutPip(){
   const show = S.view.pip && camRig && !povMode;
   const el = $('pipFrame'); el.style.display = show ? 'block' : 'none';
+  if (VIEW_MODE) $('pipShow').classList.toggle('on', !S.view.pip && !!camRig && !povMode);
   if (!show) return;
   const r = pipRect();
   Object.assign(el.style, {left: (r.x - 2) + 'px', bottom: (r.y - 2) + 'px', width: (r.w + 4) + 'px', height: (r.h + 4) + 'px', right: 'auto'});
@@ -4777,6 +4792,10 @@ function initUI(){
   $('btnExport2').onclick = () => exportPNG(false);
   $('btnCopy').onclick = () => exportPNG(true);
   $('vPng').onclick = () => exportPNG(false);
+  // viewer: the PiP can be hidden; while hidden a white icon button in its corner brings it back
+  const setPip = on => { S.view.pip = on; $('pipShow').classList.toggle('on', VIEW_MODE && !on); layoutPip(); dirty = true; };
+  $('pipHide').onclick = e => { e.stopPropagation(); setPip(false); };
+  $('pipShow').onclick = () => setPip(true);
   $('pipMode').addEventListener('change', e => { S.view.pipMode = e.target.value; layoutPip(); dirty = true; });
   ['pointerdown', 'click', 'wheel'].forEach(ev => $('pipMode').addEventListener(ev, e => e.stopPropagation()));
 
