@@ -3446,7 +3446,26 @@ function zoomBy(f){
   zoomAnim = requestAnimationFrame(step);
 }
 // trackpads send many tiny wheel steps: zoom faster for those, keep the mouse wheel as it is
-canvas.addEventListener('wheel', e => { controls.zoomSpeed = (Math.abs(e.deltaY) < 40 && e.deltaMode === 0) ? 3.2 : 1; }, {capture: true, passive: true});
+// own wheel zoom: proportional to the scroll amount, so one mouse notch is one small step everywhere
+// (OrbitControls zooms a fixed step per event — browsers that split a notch into many events, e.g. inside an iframe, jumped to the limit)
+controls.enableZoom = false;
+let wheelBudgetT = 0, wheelUsed = 0;
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (povMode || !controls.enabled) return;
+  let dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1);
+  dy = Math.max(-120, Math.min(120, dy));
+  // at most ~one notch of zoom per 40 ms, however many events arrive
+  const now = performance.now(); if (now - wheelBudgetT > 40) { wheelBudgetT = now; wheelUsed = 0; }
+  const room = 120 - wheelUsed; if (room <= 0) return;
+  if (Math.abs(dy) > room) dy = Math.sign(dy) * room; wheelUsed += Math.abs(dy);
+  if (!dy) return;
+  cancelAnimationFrame(zoomAnim);
+  const t = controls.target, off = perspCam.position.clone().sub(t);
+  const d = clamp(off.length() * Math.exp(dy * 0.0005), controls.minDistance, controls.maxDistance);
+  perspCam.position.copy(t).addScaledVector(off.normalize(), d);
+  controls.update(); syncOrthoFromPersp(); dirty = true;
+}, {passive: false});
 function setProj(p){
   S.view.proj = p;
   activeCam = p === 'ortho' ? orthoCam : perspCam;
