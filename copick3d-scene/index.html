@@ -121,6 +121,12 @@ main{position:relative;overflow:hidden}
 .vbar .vdd:has(.menu.show) [data-tip]::after{opacity:0}
 #projToggle.ortho .i-ortho{display:block}
 #projToggle.ortho .i-persp{display:none}
+/* ?view=1 viewer-only mode */
+.vpng{display:none}
+.viewonly #app{grid-template-columns:1fr;grid-template-rows:1fr}
+.viewonly header,.viewonly aside,.viewonly #tlbar,.viewonly #alignBar,.viewonly #guide,.viewonly #pop,.viewonly #ctxMenu,.viewonly #ctxSub{display:none!important}
+.viewonly .vpng{display:flex;align-items:center;gap:6px;position:absolute;top:14px;right:14px;z-index:6;height:34px;padding:0 14px;border:0;border-radius:9px;background:#15181d;color:#fff;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.16)}
+.viewonly .vpng:hover{background:#2a2f37}
 #pipFrame{position:absolute;right:14px;bottom:14px;border:2px solid #fff;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
 #pipFrame span{position:absolute;left:8px;top:6px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #pipFrame select#pipMode{width:auto;height:auto;min-width:0;margin:0;box-shadow:none;font-size:11px;line-height:1.2;padding:3px 18px 3px 6px;border-radius:6px}
@@ -586,6 +592,7 @@ header .menu{left:auto;right:0}
     <span class="sep"></span>
     <button class="ic" data-v="fit" data-tip="화면에 맞춤" aria-label="화면에 맞춤"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg></button>
   </div>
+  <button class="vpng" id="vPng" title="지금 화면을 PNG로 저장"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>PNG 저장</button>
   <div class="toast" id="toast"></div>
 </main>
 </div>
@@ -621,6 +628,9 @@ import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+// ?view=1 — viewer only (homepage embed): look around, no editing
+const VIEW_MODE = (() => { try { const v = new URLSearchParams(location.search).get('view'); return v === '1' || v === 'true'; } catch (e) { return false; } })();
+if (VIEW_MODE) { document.documentElement.classList.add('viewonly'); window.addEventListener('keydown', e => { if (!e.target.closest?.('#pipCam')) e.stopImmediatePropagation(); }, true); }
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
@@ -3252,6 +3262,7 @@ function tcConstraints(){
   $('tRot').disabled = !canRot;
 }
 function select(id, keepMulti = false){
+  if (VIEW_MODE) id = null;
   if (!keepMulti) multiSel.clear();
   selected = id;
   const k = selKind(), n = selId();
@@ -3362,7 +3373,7 @@ function pickAt(e){
   return null;
 }
 canvas.addEventListener('pointerup', e => {
-  if (tc.dragging || povMode) return;
+  if (VIEW_MODE || tc.dragging || povMode) return;
   if (Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y) > 5) return;
   const kind = pickAt(e);
   if (kind != null && e.shiftKey && typeof kind === 'number') { toggleMulti(kind); return; }
@@ -3371,7 +3382,7 @@ canvas.addEventListener('pointerup', e => {
 });
 // double-click in the view: settings popover floats beside the picked thing, clear of it
 canvas.addEventListener('dblclick', e => {
-  if (povMode || tc.dragging) return;
+  if (VIEW_MODE || povMode || tc.dragging) return;
   const kind = pickAt(e); if (kind == null) return;
   select(kind);
   let id, title, obj;
@@ -4509,6 +4520,7 @@ function initUI(){
   bindChk('expGizmo', () => S.exp.gizmo, v => { S.exp.gizmo = v; });
   $('btnExport2').onclick = () => exportPNG(false);
   $('btnCopy').onclick = () => exportPNG(true);
+  $('vPng').onclick = () => exportPNG(false);
   $('pipMode').addEventListener('change', e => { S.view.pipMode = e.target.value; layoutPip(); dirty = true; });
   ['pointerdown', 'click', 'wheel'].forEach(ev => $('pipMode').addEventListener(ev, e => e.stopPropagation()));
 
@@ -4648,7 +4660,7 @@ resize();
 // URL로 프리셋 지정: ?preset=adamsHand (id 또는 메뉴 이름). 지정하면 자동 저장된 이전 장면 대신 그 프리셋으로 시작
 const URL_PRESET = (() => { try { return (new URLSearchParams(location.search).get('preset') || '').trim(); } catch (e) { return ''; } })();
 let restored = false;
-if (!URL_PRESET) try { const a = localStorage.getItem('copick-scene-auto-v3') || localStorage.getItem('copick-scene-auto-v2'); if (a) { deserialize(JSON.parse(a)); restored = true; } } catch (e) { console.warn('autosave restore failed', e); restored = false; }
+if (!URL_PRESET && !VIEW_MODE) try { const a = localStorage.getItem('copick-scene-auto-v3') || localStorage.getItem('copick-scene-auto-v2'); if (a) { deserialize(JSON.parse(a)); restored = true; } } catch (e) { console.warn('autosave restore failed', e); restored = false; }
 if (!restored) applyScenario('empty');
 renderPresetMenu();
 loadPresetList().then(list => { const want = URL_PRESET && list.find(p => p.id === URL_PRESET || p.label === URL_PRESET);
@@ -4656,7 +4668,7 @@ loadPresetList().then(list => { const want = URL_PRESET && list.find(p => p.id =
   const def = list.find(p => p.default); if (!restored && def && S.scenario === 'empty' && !S.robots.length && !S.objects.length) loadPresetScene(def).catch(e => console.warn('default preset', e)); });
 setTcMode('translate');
 let lastSaved = '';
-if (!URL_PRESET) setInterval(() => { try { const s = JSON.stringify(serialize()); if (s !== lastSaved) { localStorage.setItem('copick-scene-auto-v3', s); lastSaved = s; } } catch (e) {} }, 2000);
+if (!URL_PRESET && !VIEW_MODE) setInterval(() => { try { const s = JSON.stringify(serialize()); if (s !== lastSaved) { localStorage.setItem('copick-scene-auto-v3', s); lastSaved = s; } } catch (e) {} }, 2000);
 window.__app = {tc, objMeshes, buildGhosts, serialize, applyView, moveTcpTo, tcpWorld, collisionCount, tryApplyQ, gotoGhost, get ghostPoses(){ return ghostPoses; }, get S(){ return S; }, get selected(){ return selected; }, perspCam, controls, THREE, addRobot, addCamera, select, RI, CI, applyPreset, applyScenario, viewPreset, exportPNG, setPov, aimCamera, fk, ikSolve};
 loop();
 
