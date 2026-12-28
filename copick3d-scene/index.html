@@ -124,8 +124,8 @@ main{position:relative;overflow:hidden}
 /* ?view=1 viewer-only mode */
 .vpng{display:none}
 .viewonly #app{grid-template-columns:1fr;grid-template-rows:1fr}
-.viewonly header,.viewonly aside,.viewonly #tlbar,.viewonly #alignBar,.viewonly #guide,.viewonly #pop,.viewonly #ctxMenu,.viewonly #ctxSub{display:none!important}
-.viewonly .vpng{display:flex;align-items:center;gap:6px;position:absolute;top:14px;right:14px;z-index:6;height:34px;padding:0 14px;border:0;border-radius:9px;background:#15181d;color:#fff;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.16)}
+.viewonly #viewBarL,.viewonly header,.viewonly aside,.viewonly #tlbar,.viewonly #alignBar,.viewonly #guide,.viewonly #pop,.viewonly #ctxMenu,.viewonly #ctxSub{display:none!important}
+.viewonly .vpng{display:flex;align-items:center;gap:6px;position:absolute;left:14px;bottom:14px;z-index:6;height:38px;padding:0 14px;border:0;border-radius:11px;background:#15181d;color:#fff;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.16)}
 .viewonly .vpng:hover{background:#2a2f37}
 #pipFrame{position:absolute;right:14px;bottom:14px;border:2px solid #fff;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
 #pipFrame span{position:absolute;left:8px;top:6px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
@@ -731,6 +731,7 @@ let povMode = false;
 const controls = new OrbitControls(perspCam, canvas);
 controls.target.set(0.35, 0, 0.25);
 controls.enableDamping = false;
+controls.minDistance = 0.2; controls.maxDistance = 30;   // keep the scene inside the far plane (60 m) — zooming out past it left only the PiP visible
 controls.addEventListener('change', () => { dirty = true; syncOrthoFromPersp(); });
 
 /* ground, table, grid */
