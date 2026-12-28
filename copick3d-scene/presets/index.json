@@ -36,7 +36,7 @@
       "id": "GlassAuto",
       "label": "글라스 자동 장착",
       "desc": "자체, 글라스 정밀 인식 및 자동장착",
-      "file": "GlssAuto.json"
+      "file": "GlassAuto.json"
     },
     {
       "id": "calHand",
