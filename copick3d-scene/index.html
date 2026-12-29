@@ -19,6 +19,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 button,input,select{font:inherit;color:inherit}
 #app{position:fixed;inset:0;display:grid;grid-template-columns:316px 1fr;grid-template-rows:52px 1fr}
 header{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line);z-index:5}
+header .hlogo{height:20px;width:auto;display:block;padding-right:14px;border-right:1px solid var(--line);margin-right:0}
 header h1{font-size:14px;font-weight:700;margin:0 auto 0 0;white-space:nowrap;letter-spacing:-.01em}
 header h1 small{font-weight:500;color:var(--sub);margin-left:6px}
 .scen{display:flex;gap:4px;background:var(--chip);padding:3px;border-radius:9px;overflow-x:auto}
@@ -31,6 +32,9 @@ header h1 small{font-weight:500;color:var(--sub);margin-left:6px}
 .btn.pri{background:var(--txt);color:#fff;border-color:var(--txt)}
 .btn.pri:hover{background:#353b44}
 .btn.sm{padding:4px 8px;font-size:12px;border-radius:7px}
+.btn.fh{height:32px;padding:0 12px;justify-content:center}
+.savelbl{font-size:11.5px;font-weight:600;color:var(--sub);margin:10px 0 5px}
+.savelbl small{font-weight:400;color:var(--muted);margin-left:4px}
 .btn.on{background:var(--acc-soft);border-color:#f2b8a5;color:#b8401c}
 aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;z-index:4;scrollbar-width:none;-ms-overflow-style:none}
 aside::-webkit-scrollbar{display:none;width:0}
@@ -135,6 +139,21 @@ main{position:relative;overflow:hidden}
 .viewonly .vrow .vbar{position:static;transform:none;left:auto;bottom:auto}
 .viewonly .vpng{display:flex;align-items:center;gap:6px;position:static;z-index:6;padding:0 14px;border:0;border-radius:11px;background:#15181d;color:#fff;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.16)}
 .viewonly .vpng:hover{background:#2a2f37}
+#pop .grp{margin:0;border:0;padding:0;background:none}
+#pc-camall>.popc+.popc,#pc-cal>.popc{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+#pc-camall>.popc::before,#pc-cal>.popc::before{content:attr(data-title);display:block;font-weight:700;font-size:11.5px;color:var(--txt);margin:0 0 8px}
+#pop #grpCal [data-pop="pc-ghost"]{display:none}
+#pop #grpCal>.grp-h{display:none}
+#objProps .oprows{display:flex;flex-direction:column;gap:8px}
+#objProps .oprow{display:flex;align-items:center;gap:8px}
+#objProps .oprow>label{width:64px;flex:none;font-size:11.5px;color:var(--sub);margin:0}
+#objProps .oprow>.ctl{flex:1;display:flex;gap:6px;min-width:0}
+#objProps .oprow>.ctl>*{flex:1;min-width:0}
+#objProps .oprow .sub{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#objProps .oprow .sub small{font-size:10.5px;color:var(--muted)}
+#objProps[data-tab="pose"] .op-param,#objProps[data-tab="param"] .op-pose{display:none}
+#objProps[data-tab="param"] .op-param{margin-top:0!important}
+#pop .grp-h small{display:block}
 #pipFrame{position:absolute;right:14px;bottom:14px;border:2px solid #fff;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
 #pipFrame span{position:absolute;left:8px;top:6px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #pipFrame select#pipMode{width:auto;height:auto;min-width:0;margin:0;box-shadow:none;font-size:11px;line-height:1.2;padding:3px 18px 3px 6px;border-radius:6px}
@@ -284,6 +303,8 @@ header .menu{left:auto;right:0}
 .menu button:hover{background:var(--chip)}
 .menu button.on{color:var(--blue)}
 .menu .mgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px}
+.menu .mgrid.g2{grid-template-columns:1fr 1fr}
+#omObj{max-height:min(70vh,560px);overflow:auto}
 #addMenuTop{left:auto;right:0}
 .ogrp{margin:4px 0 10px}
 .ogh{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--sub);padding:4px 0;position:relative}
@@ -302,6 +323,8 @@ header .menu{left:auto;right:0}
 .orow:hover .more,.orow.sel .more{visibility:visible}
 .orow .more:hover{background:rgba(0,0,0,.07);color:var(--txt)}
 .olist .none,.objlist .none{font-size:11.5px;color:var(--muted);padding:6px 2px}
+.objlist:has(>.none:only-child){background:none!important;border:0!important;box-shadow:none!important;padding-left:0;padding-right:0}
+.objlist>.none:only-child{background:none!important;border:0!important;padding:6px 2px!important}
 .sec>h2 .sub{font-weight:600;color:var(--sub);font-size:11.5px;margin-left:8px}
 .empty{display:none;flex-direction:column;align-items:flex-start;gap:6px;font-size:12px;color:var(--sub);padding:8px 0}
 .empty.show{display:flex}
@@ -316,31 +339,11 @@ header .menu{left:auto;right:0}
 <body>
 <div id="app">
 <header>
+  <img class="hlogo" alt="CLE ROBOTICS" src="data:image/png;base64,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">
   <h1>CoPick3D 장면 구성기<small>Robot Vision Scene</small></h1>
   <div class="hmenu">
     <button class="hbtn" id="presetBtn" aria-haspopup="true"><span class="hk">프리셋</span><b id="presetLabel">핸드아이</b><span class="caret"></span></button>
     <div class="menu" id="presetMenu">    </div>
-  </div>
-  <div class="hmenu">
-    <button class="btn pri" id="addTop" aria-haspopup="true">＋ 추가<span class="caret"></span></button>
-    <div class="menu wide" id="addMenuTop">
-      <div class="mh">로봇</div>
-      <div class="mgrid"><button data-add="robot:ur5e">UR5e 협동로봇</button><button data-add="robot:ind">산업용 로봇</button><button data-add="robot:crx">FANUC CRX-30iA</button></div>
-      <div class="mh">3D 카메라 (CoPick3D)</div>
-      <div class="mgrid"><button data-add="cam:frame">버드아이 (프레임)</button><button data-add="cam:hand">핸드아이 (선택한 로봇)</button></div>
-      <div class="mh">설비</div>
-      <div class="mgrid"><button data-add="obj:worktable">작업 테이블</button><button data-add="obj:frame">프레임</button><button data-add="obj:windshield">앞유리</button><button data-add="obj:conveyor">컨베이어</button><button data-add="obj:plateConveyor">대형 컨베이어</button><button data-add="obj:beltConveyor">벨트 컨베이어</button><button data-add="obj:glassNest">유리 거치 프레임</button><button data-add="obj:sealerStation">실러 도포 스테이션</button><button data-add="obj:pallet">팔레트</button></div>
-      <div class="mh">바닥</div>
-      <div class="mgrid"><button data-add="obj:floorTile">바닥 타일</button><button data-add="obj:safetyLine">안전선</button></div>
-      <div class="mh">차량</div>
-      <div class="mgrid"><button data-add="obj:suv">SUV 차체</button><button data-add="obj:sedan">세단</button><button data-add="obj:liftTruck">시저 리프트</button></div>
-      <div class="mh">촬영 대상 · 소품</div>
-      <div class="mgrid"><button data-add="obj:bin">빈(Bin)</button><button data-add="obj:box">박스</button><button data-add="obj:can">캔</button>
-        <button data-add="obj:bolt">볼트</button><button data-add="obj:nut">너트</button><button data-add="obj:gear">기어</button>
-        <button data-add="obj:bracket">브래킷</button><button data-add="obj:board">캘리 보드</button><button data-add="obj:axis">좌표축</button><button data-add="obj:handStand">손 모형 (핀)</button><button data-add="obj:specimen">시편</button>
-        <button data-add="obj:cylinder">원기둥</button><button data-add="obj:sphere">원형(구)</button><button data-add="obj:soccer">축구공</button><button data-add="obj:wheel">바퀴</button>
-        <button data-add="obj:tray">부품 트레이</button></div>
-    </div>
   </div>
 </header>
 
@@ -356,18 +359,13 @@ header .menu{left:auto;right:0}
         <div class="menu om" id="omCam"><button data-add="cam:frame">버드아이 (프레임)</button><button data-add="cam:hand">핸드아이 (선택한 로봇)</button></div></div>
         <div class="olist" id="olCams"></div></div>
       <div class="ogrp"><div class="ogh">차량<em id="cntVeh"></em><button class="oadd" data-omenu="omVeh" title="차량 추가">＋</button>
-        <div class="menu om" id="omVeh"><button data-add="obj:suv">SUV 차체</button><button data-add="obj:sedan">세단</button><button data-add="obj:liftTruck">시저 리프트</button></div></div>
+        <div class="menu om" id="omVeh"><button data-add="obj:suv">SUV 차체</button><button data-add="obj:sedan">세단</button><button data-add="obj:liftTruck">차량 리프트</button></div></div>
         <div class="objlist" id="vehList"></div></div>
       <div class="ogrp"><div class="ogh">바닥<em id="cntFloor"></em><button class="oadd" data-omenu="omFloor" title="바닥 추가">＋</button>
         <div class="menu om" id="omFloor"><button data-add="obj:floorTile">바닥 타일</button><button data-add="obj:safetyLine">안전선</button></div></div>
         <div class="objlist" id="floorList"></div></div>
       <div class="ogrp"><div class="ogh">대상 · 소품<em id="cntObj"></em><button class="oadd" data-omenu="omObj" title="대상 추가">＋</button>
-        <div class="menu om wide" id="omObj"><div class="mgrid"><button data-add="obj:worktable">작업 테이블</button><button data-add="obj:frame">프레임</button><button data-add="obj:windshield">앞유리</button><button data-add="obj:conveyor">컨베이어</button><button data-add="obj:plateConveyor">대형 컨베이어</button><button data-add="obj:beltConveyor">벨트 컨베이어</button><button data-add="obj:glassNest">유리 거치 프레임</button><button data-add="obj:sealerStation">실러 도포 스테이션</button><button data-add="obj:pallet">팔레트</button>
-        <button data-add="obj:bin">빈(Bin)</button><button data-add="obj:box">박스</button><button data-add="obj:can">캔</button>
-        <button data-add="obj:bolt">볼트</button><button data-add="obj:nut">너트</button><button data-add="obj:gear">기어</button>
-        <button data-add="obj:bracket">브래킷</button><button data-add="obj:board">캘리 보드</button><button data-add="obj:axis">좌표축</button><button data-add="obj:handStand">손 모형 (핀)</button><button data-add="obj:specimen">시편</button>
-        <button data-add="obj:cylinder">원기둥</button><button data-add="obj:sphere">원형(구)</button><button data-add="obj:soccer">축구공</button><button data-add="obj:wheel">바퀴</button>
-        <button data-add="obj:tray">부품 트레이</button></div></div></div>
+        <div class="menu om wide" id="omObj"><div class="mh">설비</div><div class="mgrid g2"><button data-add="obj:worktable">작업 테이블</button><button data-add="obj:frame">프레임</button><button data-add="obj:conveyor">컨베이어</button><button data-add="obj:plateConveyor">대형 컨베이어</button><button data-add="obj:beltConveyor">벨트 컨베이어</button><button data-add="obj:pallet">팔레트</button><button data-add="obj:glassNest">유리 거치 프레임</button><button data-add="obj:sealerStation">실러 도포 스테이션</button></div><div class="mh">차량 부품</div><div class="mgrid g2"><button data-add="obj:windshield">앞유리</button><button data-add="obj:wheel">바퀴</button></div><div class="mh">부품 · 소품</div><div class="mgrid g2"><button data-add="obj:bin">빈(Bin)</button><button data-add="obj:tray">부품 트레이</button><button data-add="obj:box">박스</button><button data-add="obj:can">캔</button><button data-add="obj:bolt">볼트</button><button data-add="obj:nut">너트</button><button data-add="obj:gear">기어</button><button data-add="obj:bracket">브래킷</button><button data-add="obj:specimen">시편</button><button data-add="obj:cylinder">원기둥</button><button data-add="obj:sphere">원형(구)</button><button data-add="obj:soccer">축구공</button></div><div class="mh">캘리브레이션 · 기타</div><div class="mgrid g2"><button data-add="obj:board">캘리 보드</button><button data-add="obj:axis">좌표축</button><button data-add="obj:handStand">손 모형 (핀)</button></div></div></div>
         <div class="objlist" id="objList"></div></div>
     </div>
   </section>
@@ -389,6 +387,13 @@ header .menu{left:auto;right:0}
         <div class="seg grow" id="rollSeg"><button data-v="0">0°</button><button data-v="90">90°</button><button data-v="180">180°</button><button data-v="270">270°</button></div></div>
       <div class="prow"><label>FoV 표시</label><select class="grow" id="fovStyleSel"><option value="volume">볼륨</option><option value="planes">구간면</option><option value="lines">라인</option><option value="off">끄기</option></select><button class="ibtn" data-pop="pc-fov" title="FoV 상세 · 표시 옵션"></button></div>
       <div class="prow"><label>프로젝터 빛</label><label class="sw"><input type="checkbox" id="projOn"><span></span></label><span class="val" id="sumProj"></span><button class="ibtn" data-pop="pc-proj" title="프로젝터 빛 세기"></button></div>
+      <div class="grp" id="grpCal">
+        <div class="grp-h">캘리브레이션 촬영 포즈</div>
+      <div class="prow"><label>포즈 고스트</label><label class="sw"><input type="checkbox" id="ghostShow"><span></span></label></div>
+      <div class="prow click" data-pop="pc-ghost"><label>포즈 설정</label><span class="val" id="sumGhost"></span><span class="ibtn" aria-hidden="true"></span></div>
+      <div class="posebtns" id="ghostBtns"></div>
+      <div class="warn" id="ghostWarn"></div>
+      </div>
       </div>
     </div>
   </section>
@@ -401,12 +406,12 @@ header .menu{left:auto;right:0}
       <div id="robotBodyUI">
       <div class="prow"><label>로봇 모델</label><select class="grow" id="robotSel"><option value="ur5e">UR5e (협동로봇)</option><option value="ind">산업용 로봇</option><option value="crx">FANUC CRX-30iA (협동로봇)</option></select></div>
       <div class="prow click" data-pop="pc-robotbase"><label>로봇 위치</label><span class="val" id="sumRobot"></span><span class="ibtn" aria-hidden="true"></span></div>
-      <div class="grp">
+      <div class="grp" id="grpJoints">
         <div class="grp-h">관절 각도 · <span id="robotTitle"></span><small id="jointsHint">각 축을 하나씩 직접 돌려요 (°)</small></div>
         <div id="joints"></div>
         <div class="posebtns" id="posePresets"></div>
       </div>
-      <div class="grp">
+      <div class="grp" id="grpJog">
         <div class="grp-h">TCP 직교 이동 <small>툴 끝점(TCP)을 직선으로 밀거나 돌리면, 관절 각도는 자동 계산돼요 (IK)</small></div>
         <div class="row"><label>기준 좌표</label><div class="seg grow" id="jogFrameSeg"><button data-v="base" title="로봇 바닥 기준 X·Y·Z">베이스</button><button data-v="tool" title="툴 끝 방향 기준 X·Y·Z">툴</button></div></div>
         <div class="row"><label>이동 단위</label><div class="seg grow" id="jogStepSeg"><button data-v="1">1mm·1°</button><button data-v="5">5·5°</button><button data-v="20">20·10°</button><button data-v="50">50·15°</button></div></div>
@@ -415,32 +420,21 @@ header .menu{left:auto;right:0}
         <div class="warn" id="ikWarn"></div>
         <div class="row"><button class="btn sm grow" id="btnTcpDrag">TCP 드래그 (IK)</button><button class="btn sm grow" id="btnAim">대상 위로 카메라 조준</button></div>
       </div>
-      <div class="prow"><label>엔드 이펙터</label><select class="grow" id="eeSel"><option value="none">없음 (플랜지)</option><option value="grip">2지 그리퍼</option><option value="vac">진공 흡착 (소형)</option><option value="hand">로봇 손 (핀 결합)</option><option value="vacL">대형 진공 흡착 (앞유리용)</option><option value="wheel">휠 장착 그리퍼</option><option value="board">캘리 보드</option></select><button class="ibtn" id="gripBtn" data-pop="pc-grip" title="그리퍼 열림"></button></div>
+      <div class="prow" id="rowEE"><label>엔드 이펙터</label><select class="grow" id="eeSel"><option value="none">없음 (플랜지)</option><option value="grip">2지 그리퍼</option><option value="vac">진공 흡착 (소형)</option><option value="hand">로봇 손 (핀 결합)</option><option value="vacL">대형 진공 흡착 (앞유리용)</option><option value="wheel">휠 장착 그리퍼</option><option value="board">캘리 보드</option></select><button class="ibtn" id="gripBtn" data-pop="pc-grip" title="그리퍼 열림"></button></div>
       <div class="prow" id="wheelHoldRow" style="display:none"><label>바퀴 들기</label><label class="sw"><input type="checkbox" id="wheelHold"><span></span></label></div>
       <div class="prow" id="vacCamRow" style="display:none"><label>양끝 카메라</label><label class="sw"><input type="checkbox" id="vacCam"><span></span></label></div>
       <div class="prow" id="vacGlassRow" style="display:none"><label>앞유리 들기</label><label class="sw"><input type="checkbox" id="vacGlass"><span></span></label></div>
-      <div class="prow"><label id="capLabel">관절 캡 색상</label><div class="seg" id="capPreset"><button data-v="#9aa3ad">그레이</button></div><label class="chip" title="사용자 지정 색상"><input type="color" id="capColor">사용자 지정</label></div>
-      <div class="prow"><label>로봇 표시</label><label class="sw"><input type="checkbox" id="robotShow"><span></span></label></div>
+      <div class="prow" id="rowCap"><label id="capLabel">관절 캡 색상</label><div class="seg" id="capPreset"><button data-v="#9aa3ad">그레이</button></div><label class="chip" title="사용자 지정 색상"><input type="color" id="capColor">사용자 지정</label></div>
+      <div class="prow" id="rowShow"><label>로봇 표시</label><label class="sw"><input type="checkbox" id="robotShow"><span></span></label></div>
       </div>
     </div>
   </section>
 
-  <!-- 04 CALIB -->
-  <section class="sec" data-sec="cal">
-    <h2><span class="n">04</span>캘리브레이션 촬영 포즈</h2>
-    <div class="body">
-      <div class="prow"><label>포즈 고스트</label><label class="sw"><input type="checkbox" id="ghostShow"><span></span></label></div>
-      <div class="prow click" data-pop="pc-ghost"><label>포즈 설정</label><span class="val" id="sumGhost"></span><span class="ibtn" aria-hidden="true"></span></div>
-      <div class="posebtns" id="ghostBtns"></div>
-      <div class="warn" id="ghostWarn"></div>
-    </div>
-  </section>
-
-  <!-- 05 VIEW -->
+  <!-- 04 VIEW -->
   <section class="sec" data-sec="view">
-    <h2><span class="n">05</span>화면 · 캡처</h2>
+    <h2><span class="n">04</span>화면 · 캡처</h2>
     <div class="body">
-      <div class="prow"><label>배경</label><select class="grow" id="bgSel"><option value="studio">스튜디오 (그라데이션)</option><option value="light">라이트</option><option value="white">화이트</option><option value="dark">다크</option><option value="blue">블루</option><option value="custom">직접 설정 (그라데이션)</option></select></div>
+      <div class="prow"><label>배경</label><select class="grow" id="bgSel"><option value="studio">스튜디오 다크 (그라데이션)</option><option value="studioLight">스튜디오 라이트 (그라데이션)</option><option value="light">라이트</option><option value="white">화이트</option><option value="dark">다크</option><option value="blue">블루</option><option value="custom">직접 설정 (그라데이션)</option></select></div>
       <div class="prow" id="bgCustomRow" style="display:none"><label>위 · 아래 색</label><input type="color" id="bgTop" title="위쪽 색"><input type="color" id="bgBot" title="아래쪽 색"></div>
       <div class="prow click" data-pop="pc-display"><label>보기 표시</label><span class="val" id="sumDisplay"></span><span class="ibtn" aria-hidden="true"></span></div>
       <div class="prow"><label>시야각(렌즈)</label><input class="grow" type="range" id="viewFov" min="12" max="70" step="1"><input type="number" id="viewFovn" style="width:52px"></div>
@@ -458,8 +452,10 @@ header .menu{left:auto;right:0}
         <label class="chk"><input type="checkbox" id="expGizmo">편집 핸들 제외</label>
       </div>
       <div class="sub2">장면 저장</div>
-      <div class="row"><select class="grow" id="slotSel"></select><button class="btn sm" id="slotSave">저장</button><button class="btn sm" id="slotLoad">불러오기</button></div>
-      <div class="row"><button class="btn sm grow" id="jsonExport">장면 파일(.json) 내보내기</button><button class="btn sm grow" id="jsonImport">가져오기</button><input type="file" id="jsonFile" accept=".json,application/json" hidden></div>
+      <div class="savelbl">저장 슬롯 <small>이 브라우저에 저장</small></div>
+      <div class="row"><select class="grow" id="slotSel"></select><button class="btn sm fh" id="slotSave">저장</button><button class="btn sm fh" id="slotLoad">불러오기</button></div>
+      <div class="savelbl">장면 파일 <small>.json 파일로 주고받기</small></div>
+      <div class="row"><button class="btn sm grow fh" id="jsonExport">내보내기</button><button class="btn sm grow fh" id="jsonImport">가져오기</button><input type="file" id="jsonFile" accept=".json,application/json" hidden></div>
     </div>
   </section>
   <div class="panelfoot">
@@ -561,6 +557,12 @@ header .menu{left:auto;right:0}
     </div>
     <p class="hint">높이 Z는 작업 테이블 위에 올릴 때 테이블 높이를 넣어요. 뷰에서 로봇을 클릭해 바로 옮길 수도 있어요.</p>
   </div>
+  <div class="popc" id="pc-camall"></div>
+  <div class="popc" id="pc-cal" data-borrow="grpCal,pc-ghost"></div>
+  <div class="popc" id="pc-rjoint" data-borrow="grpJoints"></div>
+  <div class="popc" id="pc-rjog" data-borrow="grpJog"></div>
+  <div class="popc" id="pc-ree" data-borrow="rowEE,wheelHoldRow,vacCamRow,vacGlassRow"></div>
+  <div class="popc" id="pc-rbody" data-borrow="rowCap,rowShow"></div>
   <div class="popc" id="pc-obj" data-title="대상 설정"><div id="objProps"></div></div>
 </div>
 <div id="panelBar"><div></div></div>
@@ -1668,7 +1670,7 @@ function buildGripper2F(g){
 // large vacuum gripper for car glass, after the rear-glass install gripper CAD (simplified):
 // robot mount plate + main column, two sliding cover plates (~0.42 x 1.0 m), 8 cups on spring plungers,
 // edge pushers toward both ends, and a vision beam at flange level carrying a CoPick3D 250S at each end
-const VG = {mouth: 0.535, ws: {w: 1300, wt: 1100, l: 700, sag: 60, sagL: 20, border: 60, tint: '#5f7a78'}};
+const VG = {mouth: 0.535, ws: {w: 1600, wt: 1260, l: 910, sag: 83, sagL: 30, border: 70, tint: '#5f7a78'}};   // sized to the sedan's windshield
 const VC = {L: {offX: 505, offY: -665, offZ: 270, tilt: 0, tiltY: -9, tiltZ: 0, roll: 90}, R: {offX: 505, offY: 665, offZ: 270, tilt: 0, tiltY: -9, tiltZ: 0, roll: -90}};   // both on one line along the beam, level, mirrored so each projector sits at the outer end; toed in toward the glass
 // glass long axis along tool Y, convex toward the robot: cup mouths follow the curve
 const vacSurfZ = (x, y) => VG.mouth + VG.ws.sag / 1000 * (y / (VG.ws.w / 2000)) ** 2 + VG.ws.sagL / 1000 * (x / (VG.ws.l / 2000)) ** 2;
@@ -1693,7 +1695,7 @@ function buildVacuumLarge(g){
   const cupH = 0.03;
   const prof = [[0.02, 0], [0.024, 0.005], [0.045, 0.012], [0.05, 0.022], [0.053, cupH - 0.002], [0.054, cupH]].map(([rx, z]) => new THREE.Vector2(rx, z));
   const cupG = new THREE.LatheGeometry(prof, 48); cupG.rotateX(Math.PI / 2);
-  const cupM = shared('vacCupBk', () => new THREE.MeshStandardMaterial({color: 0x2b2d31, roughness: 0.75, side: THREE.DoubleSide}));
+  const cupM = shared('vacCupOr', () => new THREE.MeshStandardMaterial({color: 0xd8662e, roughness: 0.7, side: THREE.DoubleSide}));   // same orange as the glass nest cups
   for (const [x, y] of [[-0.11, -0.158], [0.11, -0.158], [-0.11, 0.158], [0.11, 0.158], [-0.09, -0.488], [0.09, -0.488], [-0.09, 0.488], [0.09, 0.488]]) {
     const top = vacSurfZ(x, y) - cupH, z0 = 0.31;
     const len = top - z0;
@@ -2440,12 +2442,12 @@ const OBJ_DEFS = {
   wheel:{name:'바퀴', p:{d:650, pose:'flat', rim:'#3b3f45'}},
   floorTile:{name:'바닥 타일', p:{w:1000, l:1000, tile:320}},
   safetyLine:{name:'안전선', p:{L:2000, W:100}},
-  liftTruck:{name:'시저 리프트', p:{lift:0, top:1500, stages:5, L:1500, W:800, floor:'on', color:'#e0a21b', arm:'#3b3f45'}},
+  liftTruck:{name:'차량 리프트', p:{lift:0, top:1500, stages:5, L:1500, W:800, floor:'on', color:'#e0a21b', arm:'#3b3f45'}},
   suv:{name:'SUV 차체', p:{color:'#c9ccd1', wFL:'on', wFR:'on', wRL:'on', wRR:'on', rim:'#3b3f45'}},
   sedan:{name:'세단', p:{color:'#a3aaa6', bumper:'on', windshield:'on', wFL:'on', wFR:'on', wRL:'on', wRR:'on'}},
   plateConveyor:{name:'대형 컨베이어', p:{L:2708, W:1682, H:940, plate:'on', pl:1500, pw:1150, pt:25, wood:'#c79a66'}},
   handStand:{name:'손 모형 (핀)', p:{size:100, pin:30}},
-  windshield:{name:'앞유리', p:{w:1450, wt:1250, l:900, sag:70, sagL:25, border:70, tint:'#5f7a78'}},
+  windshield:{name:'앞유리', p:{w:1600, wt:1260, l:910, sag:83, sagL:30, border:70, tint:'#5f7a78'}},
   frame:{name:'프레임', p:{w:2000, d:1200, h:1000, bars:3}},
   axis:{name:'좌표축', p:{kind:'xyz', tone:'color', len:200, t:4, cx:'#e5484d', cy:'#2f9e62', cz:'#3a6ee0', cm:'#33373d'}},
 };
@@ -3608,7 +3610,7 @@ canvas.addEventListener('pointerup', e => {
   if (Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y) > 5) return;
   const kind = pickAt(e);
   if (kind != null && e.shiftKey && typeof kind === 'number') { toggleMulti(kind); return; }
-  if (kind != null) { select(kind); return; }
+  if (kind != null) { select(kind); if (typeof kind === 'string' && kind.startsWith('robot:')) openPickPop(kind, e); return; }
   if (!tcpDrag && !e.shiftKey) select(null);
 });
 // double-click in the view: settings popover floats beside the picked thing, clear of it
@@ -3616,20 +3618,16 @@ canvas.addEventListener('dblclick', e => {
   if (VIEW_MODE || povMode || tc.dragging) return;
   const kind = pickAt(e); if (kind == null) return;
   select(kind);
-  let id, title, obj;
-  if (typeof kind === 'number') { const o = S.objects.find(x => x.id === kind); id = 'pc-obj'; title = objLabel(o) + ' 설정'; obj = objMeshes.get(kind); }
+  openPickPop(kind, e);
+});
+function openPickPop(kind, e){
+  let id, title, obj, tabs = null;
+  if (typeof kind === 'number') { const o = S.objects.find(x => x.id === kind); id = 'pc-obj'; title = objLabel(o) + ' 설정'; obj = objMeshes.get(kind); tabs = objTabs(o); }
   else {
     const [k, n] = kind.split(':'), num = Number(n);
-    if (k === 'robot') { id = 'pc-robotbase'; title = robotLabel(robotData(num)) + ' · 베이스 위치'; obj = RI.get(num)?.body; }
+    if (k === 'robot') { id = robotPopTab; title = robotLabel(robotData(num)); obj = RI.get(num)?.body; tabs = ROBOT_TABS; }
     else { const c = camData(num), ci = CI.get(num); if (!c) return;
-      title = camLabelText(c);
-      if (c.mount === 'frame' || k === 'frame') {
-        id = k === 'frame' ? 'pc-frame' : 'pc-campos';
-        var camTabs = [{id: 'pc-frame', label: '프레임'}, {id: 'pc-campos', label: '카메라'}, {id: 'pc-proj', label: '프로젝터'}, {id: 'pc-fov', label: 'FoV'}];
-      } else {
-        id = 'pc-hand';
-        var camTabs = [{id, label: '장착 오프셋'}, {id: 'pc-proj', label: '프로젝터'}, {id: 'pc-fov', label: 'FoV'}];
-      }
+      const sp = camPopSpec(num, k); id = sp.id; title = sp.title; tabs = sp.tabs;
       obj = k === 'frame' ? ci?.frameGroup : (ci?.rig?.children[0] || ci?.bracket); }
   }
   if (!obj) return;
@@ -3640,8 +3638,8 @@ canvas.addEventListener('dblclick', e => {
     const x = cr.left + (v.x + 1) / 2 * cr.width, y = cr.top + (1 - v.y) / 2 * cr.height;
     l = Math.min(l, x); rr = Math.max(rr, x); t = Math.min(t, y); b = Math.max(b, y);
   } else { l = rr = e.clientX; t = b = e.clientY; }
-  openPop(id, $('popAnchor'), title, {l: Math.max(cr.left, l), r: Math.min(cr.right, rr), t: Math.max(cr.top, t), b: Math.min(cr.bottom, b), view: cr, cx: e.clientX, cy: e.clientY}, typeof camTabs !== 'undefined' ? camTabs : null);
-});
+  openPop(id, $('popAnchor'), title, {l: Math.max(cr.left, l), r: Math.min(cr.right, rr), t: Math.max(cr.top, t), b: Math.min(cr.bottom, b), view: cr, cx: e.clientX, cy: e.clientY}, tabs);
+}
 
 /* ============================================================ view */
 function resize(){
@@ -3734,7 +3732,7 @@ function viewPreset(v){
   controls.update();
   syncOrthoFromPersp(); dirty = true;
 }
-const BGS = {studio:['grad:#b3b2ac:#dfe0db', '#a6a59f', '#bcbbb5', 0xd3d2cd], light:['#eef0f3', '#c6ccd3', '#dde1e6', 0xd9dde2], white:['#ffffff', '#d3d8de', '#e8ebee', 0xe6e8eb], dark:['#1c1f24', '#3b4049', '#2a2e35', 0x3a3f47], blue:['#e6edf7', '#bfcbdc', '#d5deeb', 0xd5dce6]};
+const BGS = {studio:['grad:#01000a:#393b41', '#4d5058', '#3e4047', 0x393b41], studioLight:['grad:#b3b2ac:#dfe0db', '#a6a59f', '#bcbbb5', 0xd3d2cd], light:['#eef0f3', '#c6ccd3', '#dde1e6', 0xd9dde2], white:['#ffffff', '#d3d8de', '#e8ebee', 0xe6e8eb], dark:['#1c1f24', '#3b4049', '#2a2e35', 0x3a3f47], blue:['#e6edf7', '#bfcbdc', '#d5deeb', 0xd5dce6]};
 // grid line colours for a custom gradient: a little darker than the lower colour (lighter on dark backgrounds)
 function gridFor(top, bot){
   const c = new THREE.Color(bot || '#dfe0db'), hsl = {}; c.getHSL(hsl);
@@ -4338,9 +4336,14 @@ function renderOutliner(){
   }).join('') || '<div class="none">카메라가 없어요. ＋로 추가하세요.</div>';
   $('cntRobot').textContent = S.robots.length || ''; $('cntCam').textContent = S.cameras.length || ''; $('cntObj').textContent = S.objects.filter(isPlainObj).length || ''; if ($('cntVeh')) $('cntVeh').textContent = S.objects.filter(o => VEHICLE_TYPES.has(o.type)).length || ''; if ($('cntFloor')) $('cntFloor').textContent = S.objects.filter(o => FLOOR_TYPES.has(o.type)).length || '';
 }
+// camera popover: two tabs — 카메라 (mounting / frame + projector + FoV stacked) and 캘리브레이션 (pose ghosts)
+const CAM_TABS = [{id: 'pc-camall', label: '카메라'}, {id: 'pc-cal', label: '캘리브레이션'}];
 function camPopSpec(num, k = 'camera'){
   const c = camData(num); if (!c) return null;
   const title = camLabelText(c);
+  const parts = c.mount === 'frame' || k === 'frame' ? ['pc-frame', 'pc-campos', 'pc-proj', 'pc-fov'] : c.mount === 'hand' ? ['pc-hand', 'pc-proj', 'pc-fov'] : ['pc-proj', 'pc-fov'];
+  $('pc-camall').dataset.borrow = parts.join(',');
+  return {id: camPopTab, title, tabs: CAM_TABS};
   if (c.mount === 'frame' || k === 'frame') {
     const id = k === 'frame' ? 'pc-frame' : 'pc-campos';
     return {id, title, tabs: [{id: 'pc-frame', label: '프레임'}, {id: 'pc-campos', label: '카메라'}, {id: 'pc-proj', label: '프로젝터'}, {id: 'pc-fov', label: 'FoV'}]};
@@ -4413,8 +4416,17 @@ function renderProps(){
     if (kind === 'pattern') return `<div><label>${label}</label><select data-k="${k}"><option value="checker" ${o.p[k] === 'checker' ? 'selected' : ''}>체커보드</option><option value="circle" ${o.p[k] === 'circle' ? 'selected' : ''}>원형 그리드</option></select></div>`;
     return `<div><label>${label}${(['cols', 'rows', 'count', 'teeth', 'bars', 'stages'].includes(k) || (o.type === 'handStand' && k === 'size')) ? '' : ' (mm)'}</label><input type="number" data-k="${k}" value="${o.p[k]}"></div>`;
   };
+  const sel = (k, opts) => `<select data-k="${k}">${opts.map(([v, n]) => `<option value="${v}" ${o.p[k] === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+  const onoff = k => sel(k, [['on', '장착'], ['off', '탈착']]);
+  const sedanRows = o.type === 'sedan' ? `<div class="oprows">
+      <div class="oprow"><label>색상</label><div class="ctl"><input type="color" data-k="color" value="${o.p.color}"></div></div>
+      <div class="oprow"><label>앞 범퍼</label><div class="ctl">${onoff('bumper')}</div></div>
+      <div class="oprow"><label>앞유리</label><div class="ctl">${onoff('windshield')}</div></div>
+      <div class="oprow"><label>앞 바퀴</label><div class="ctl"><div class="sub"><small>왼쪽</small>${onoff('wFL')}</div><div class="sub"><small>오른쪽</small>${onoff('wFR')}</div></div></div>
+      <div class="oprow"><label>뒷 바퀴</label><div class="ctl"><div class="sub"><small>왼쪽</small>${onoff('wRL')}</div><div class="sub"><small>오른쪽</small>${onoff('wRR')}</div></div></div>
+    </div>` : '';
   $('objProps').innerHTML = `<div>
-    <div class="xyz">
+    <div class="xyz op-pose">
       <div><label>X (mm)</label><input type="number" data-pos="0" step="10"></div>
       <div><label>Y (mm)</label><input type="number" data-pos="1" step="10"></div>
       <div><label>Z (mm)</label><input type="number" data-pos="2" step="5"></div>
@@ -4422,10 +4434,10 @@ function renderProps(){
       <div><label>Ry (°)</label><input type="number" data-rot="1" step="5"></div>
       <div><label>Rz (°)</label><input type="number" data-rot="2" step="5"></div>
     </div>
-    <div class="xyz" style="margin-top:6px">${f.map(field).join('')}</div>
+    <div class="op-param" style="margin-top:6px">${sedanRows || `<div class="xyz">${f.map(field).join('')}</div>`}
     ${o.type === 'bin' || o.type === 'liftTruck' || f.length ? `<div class="row" style="margin-top:8px">${o.type === 'bin' ? '<button class="btn sm" data-act="shuffle">내용물 다시 섞기</button>' : ''}${o.type === 'liftTruck' ? '<button class="btn sm" data-act="liftAnim">올리기 · 내리기 동작</button>' : ''}${f.length ? '<button class="btn sm" data-act="reset">기본값으로 되돌리기</button>' : ''}</div>` : ''}
     ${o.type === 'liftTruck' ? `<p class="hint" style="margin-top:6px">X자 ${liftStages(o.p)}단 기준 최대 약 ${Math.round(liftMax(o.p) * 1000)} mm까지 올라갑니다. 단 수를 늘리면 더 높이 올라갑니다.</p>` : ''}
-    </div>`;
+    </div></div>`;
   updatePropInputs(o);
 }
 function updatePropInputs(o){
@@ -4519,7 +4531,7 @@ function objListClick(e){
   if (e.shiftKey) { toggleMulti(id); return; }
   if (selected !== id || multiSel.size) select(id);
   const row = document.querySelector(`#objList [data-id="${id}"], #vehList [data-id="${id}"], #floorList [data-id="${id}"]`);
-  openPop('pc-obj', row, objLabel(S.objects.find(x => x.id === id)) + ' 설정');
+  { const o = S.objects.find(x => x.id === id); openPop('pc-obj', row, objLabel(o) + ' 설정', null, objTabs(o)); }
 }
 $('objList').addEventListener('click', objListClick);
 $('vehList').addEventListener('click', objListClick);
@@ -4547,7 +4559,7 @@ $('olRobots').parentElement.parentElement.addEventListener('click', e => {
   if (m) { e.stopPropagation(); const [k, n] = m.dataset.omore.split(':'); if (ctx.dataset.id == n && ctx.dataset.kind === k && ctx.style.display === 'block') closeCtx(); else openCtx(Number(n), m, k); return; }
   const r = e.target.closest('[data-okind]'); if (!r) return;
   const n = Number(r.dataset.oid);
-  if (r.dataset.okind === 'robot') select('robot:' + n);
+  if (r.dataset.okind === 'robot') { select('robot:' + n); openPop(robotPopTab, r, robotLabel(robotData(n)), null, ROBOT_TABS); }
   else {
     const c = camData(n); select(c && c.mount !== 'none' ? 'camera:' + n : null); if (!c || c.mount === 'none') activateCam(n);
     const sp = camPopSpec(n), row = document.querySelector(`#olCams [data-oid="${n}"]`);
@@ -4561,7 +4573,7 @@ document.addEventListener('dblclick', e => {
 // menus: header preset / add, outliner + buttons
 function closeMenus(except){ document.querySelectorAll('.menu.show').forEach(m => { if (m !== except) m.classList.remove('show'); }); }
 $('presetBtn').addEventListener('click', e => { e.stopPropagation(); const m = $('presetMenu'); closeMenus(m); m.classList.toggle('show'); updatePresetLabel(); });
-$('addTop').addEventListener('click', e => { e.stopPropagation(); const m = $('addMenuTop'); closeMenus(m); m.classList.toggle('show'); });
+
 document.querySelectorAll('[data-omenu]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const m = $(b.dataset.omenu); closeMenus(m); m.classList.toggle('show'); }));
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu') && !e.target.closest('#presetBtn') && !e.target.closest('#addTop') && !e.target.closest('#viewDD') && !e.target.closest('[data-omenu]')) closeMenus(); });
 $('presetMenu').addEventListener('click', e => { const b = e.target.closest('[data-preset]'); if (!b) return; closeMenus(); applyPreset(b.dataset.preset); });
@@ -4591,7 +4603,27 @@ const sels = [];
 /* popovers: content nodes live in #popHome and are moved into #pop while open */
 const pop = $('pop'), popBody = $('popBody');
 let popNode = null, popTrigger = null;
+// robot popover tabs show the robot panel's own controls: they are moved into the popover while it is open and put back after
+const _borrowed = [];
+function returnBorrowed(){ for (const [el, ph] of _borrowed) { ph.parentNode.insertBefore(el, ph); ph.remove(); } _borrowed.length = 0; }
+function borrowInto(node){
+  returnBorrowed();
+  for (const id of (node.dataset.borrow || '').split(',').filter(Boolean)) {
+    const el = $(id); if (!el || !el.parentNode) continue;
+    const ph = document.createComment('borrowed'); el.parentNode.insertBefore(ph, el); node.appendChild(el); _borrowed.push([el, ph]);
+  }
+}
+let objPopMode = 'pose';
+// object popover: 위치 | 설정 (차체 for vehicles) as two views of the same panel
+function objTabs(o){
+  if (!o || !(PROP_FIELDS[o.type] || []).length) { $('objProps').dataset.tab = ''; return null; }
+  $('objProps').dataset.tab = objPopMode;
+  return [{id: 'pc-obj', label: '위치', mode: 'pose'}, {id: 'pc-obj', label: VEHICLE_TYPES.has(o.type) ? '차체' : '설정', mode: 'param'}];
+}
+const ROBOT_TABS = [{id: 'pc-rjoint', label: '관절 각도'}, {id: 'pc-rjog', label: 'TCP 직교 이동'}, {id: 'pc-ree', label: '엔드 이펙터'}, {id: 'pc-rbody', label: '로봇'}];
+let robotPopTab = 'pc-rjoint', camPopTab = 'pc-camall';
 function closePop(){
+  returnBorrowed();
   popAt = null; setPopTabs(null);
   if (popNode) $('popHome').appendChild(popNode);
   popNode = null;
@@ -4603,13 +4635,17 @@ let popAt = null;
 function setPopTabs(tabs, cur){
   const el = $('popTabs');
   if (!tabs) { el.style.display = 'none'; el.innerHTML = ''; return; }
-  el.innerHTML = tabs.map(t => `<button data-ptab="${t.id}" class="${t.id === cur ? 'on' : ''}">${t.label}</button>`).join('');
+  el.innerHTML = tabs.map(t => `<button data-ptab="${t.id}"${t.mode ? ` data-pmode="${t.mode}"` : ''} class="${(t.mode ? t.mode === objPopMode : t.id === cur) ? 'on' : ''}">${t.label}</button>`).join('');
   el.style.display = 'flex';
 }
 $('popTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-ptab]'); if (!b || !popNode) return;
+  if (b.dataset.pmode) { objPopMode = b.dataset.pmode; $('objProps').dataset.tab = objPopMode; $('popTabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); placePop(); return; }
   const node = $(b.dataset.ptab); if (!node || node === popNode) return;
-  $('popHome').appendChild(popNode); popNode = node; popBody.appendChild(node);
+  $('popHome').appendChild(popNode); popNode = node; borrowInto(node); popBody.appendChild(node);
+  if (ROBOT_TABS.some(t => t.id === node.id)) robotPopTab = node.id;
+  if (CAM_TABS.some(t => t.id === node.id)) camPopTab = node.id;
+  if (node.id === 'pc-cal' || node.id === 'pc-camall') { try { updateSummaries(); } catch (err) {} }
   $('popTabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   if (b.dataset.ptab === 'pc-fov') { try { updateSummaries(); } catch (err) {} }
   placePop();
@@ -4620,6 +4656,7 @@ function openPop(id, trigger, title, at = null, tabs = null){
   closePop();
   popAt = at; setPopTabs(tabs, id);
   popNode = node; popTrigger = trigger; trigger.classList.add('open');
+  borrowInto(node);
   $('popTitle').textContent = title || node.dataset.title || '';
   popBody.appendChild(node);
   pop.classList.add('show');
@@ -4664,7 +4701,7 @@ function placePop(){
 })();
 document.addEventListener('pointerdown', e => {
   if (!pop.classList.contains('show')) return;
-  if (e.target.closest('#pop') || e.target.closest('[data-pop]') || e.target.closest('#objList') || e.target.closest('#vehList') || e.target.closest('#floorList') || e.target.closest('#olCams') || e.target.closest('#ctxMenu')) return;
+  if (e.target.closest('#pop') || e.target.closest('[data-pop]') || e.target.closest('#objList') || e.target.closest('#vehList') || e.target.closest('#floorList') || e.target.closest('#olCams') || e.target.closest('#olRobots') || e.target.closest('#ctxMenu')) return;
   if (e.target === canvas && !popAt && popTrigger && popTrigger.closest && popTrigger.closest('#olCams')) return;   // list-opened camera settings stay while moving it
   if (e.target === canvas && popAt && tc.object && tc.axis) return;   // dragging the gizmo of the thing being edited
   if (e.target === canvas && popNode && popNode.id === 'pc-obj' && !popAt) return;   // list-opened object settings stay while moving it in the view
