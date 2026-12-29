@@ -1709,7 +1709,7 @@ function buildVacuumLarge(g){
     const w = new THREE.Group(); buildWindshield(w, VG.ws);
     const pk = (VG.ws.sag + VG.ws.sagL) / 1000;
     const h = new THREE.Group(); h.add(w); w.rotation.x = Math.PI;      // convex toward the robot
-    h.rotation.z = Math.PI / 2;                                         // glass width along tool Y
+    h.rotation.z = -Math.PI / 2;                                        // glass width along tool Y, narrow (top) edge toward +X
     h.position.set(0, 0, VG.mouth + pk); g.add(h);
   }
 }
